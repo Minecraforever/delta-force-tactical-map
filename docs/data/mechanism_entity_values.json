@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "generated": "2026-11-26",
+  "source": "1.101.37119.18：BP CDO、DestructibleItemDataConfig、NavalBattle_OilTankEvent、actor transform",
+  "entities": {
+    "Iceland_main_oiltank": {
+      "name": "攀升主油罐",
+      "bp": "BP_D_SM_H_Props_Iceland_LiquidTank_04",
+      "actor": "Distant_x7_y7_2:PersistentLevel.BP_D_SM_H_Props_Iceland_LiquidTank_04_1",
+      "mesh": "SM_BatchH0_H_Props_NavalBattle_LiquidTank_04_641E8BB886500AA5F124A6C9D941C0EA",
+      "transform_ue": [
+        196209.66,
+        -187794.84,
+        -20864.379,
+        0,
+        -98.53452,
+        0
+      ],
+      "transform_web": [
+        1962.0966,
+        -208.64379,
+        -1877.9484
+      ],
+      "attakerId": null,
+      "attakerId_note": "主罐 BP 未覆盖 AttakerId；爆炸由 Iceland_OiltankEvent 的 DamageEventVolumeBox 驱动",
+      "explode": null,
+      "health": 10000,
+      "health_note": "正式服客户端 DestructibleItemDataConfig[3036].Health=10000，ClassName/资产路径精确匹配；BP未覆盖OverrideHealth。表内配置已验证，服务器热更及实战尚未验证。",
+      "eventVolume": {
+        "damageDistanceMap_cm": [
+          [
+            8000,
+            0
+          ],
+          [
+            5000,
+            20
+          ],
+          [
+            3000,
+            50
+          ],
+          [
+            0,
+            200
+          ]
+        ],
+        "createdDestroyDistance_cm": 5000,
+        "startSequenceThreshold": 9000,
+        "lossHealthThresholds": [
+          9999,
+          9600,
+          9200
+        ],
+        "sequence": "/Game/Maps/Iceland/GenericConfig/Iceland_OiltankEvent/Seq_OilTank3"
+      },
+      "health_source": {
+        "table": "DestructibleItemDataConfig",
+        "row": "3036",
+        "field": "Health",
+        "evidence": "out/health_followup_assets/json/DestructibleItemDataConfig.json"
+      }
+    },
+    "Iceland_small_oiltank": {
+      "name": "攀升小油罐",
+      "bp": "BP_D_SM_Industrial_Mechanical_ConcreteSilo_03d",
+      "actors": [
+        "ConBreakable_x7_y7_2:PersistentLevel.BP_D_SM_Industrial_Mechanical_ConcreteSilo_03d2_5",
+        "ConBreakable_x7_y7_2:PersistentLevel.BP_D_SM_Industrial_Mechanical_ConcreteSilo_03d_0",
+        "ConBreakable_x8_y7_0:PersistentLevel.BP_D_SM_Industrial_Mechanical_ConcreteSilo_03d3_2"
+      ],
+      "mesh": "SM_Industrial_Mechanical_ConcreteSilo_03d",
+      "transform_web": [
+        [
+          2010.3039,
+          -209.8832,
+          -1878.9934
+        ],
+        [
+          1996.3742,
+          -209.8832,
+          -1874.7923
+        ],
+        [
+          2024.3812,
+          -209.9324,
+          -1883.1589
+        ]
+      ],
+      "attakerId": 1982099,
+      "explode": {
+        "ExplodeValueId": 1982099,
+        "ExplodeRadius": 1500,
+        "FullExplodeRadius": 600,
+        "Damage": 200,
+        "MinDamage": 30,
+        "VehicleDamage": 100,
+        "MinVehicleDamage": 10,
+        "PenetrateLevel": 5,
+        "BunkerDamageRate": 0.7,
+        "IsRangeAttenuation": true
+      },
+      "health": 50,
+      "health_note": "正式服客户端 DestructibleItemDataConfig[3031].Health=50，ClassName/资产路径精确匹配；BP未覆盖OverrideHealth。表内配置已验证，服务器热更及实战尚未验证。",
+      "health_source": {
+        "table": "DestructibleItemDataConfig",
+        "row": "3031",
+        "field": "Health",
+        "evidence": "out/health_followup_assets/json/DestructibleItemDataConfig.json"
+      }
+    },
+    "NavalBattle_main_oiltank": {
+      "name": "风暴眼主油罐",
+      "bp": "BP_D_SM_H_Props_NavalBattle_LiquidTank_01",
+      "count": 3,
+      "actors": [
+        "Distant_x3_y3_3:PersistentLevel.BP_D_SM_H_Props_NavalBattle_LiquidTank_01_01",
+        "Distant_x3_y4_2:PersistentLevel.BP_D_SM_H_Props_NavalBattle_LiquidTank_01_02",
+        "Distant_x3_y3_3:PersistentLevel.BP_D_SM_H_Props_NavalBattle_LiquidTank_01_03"
+      ],
+      "mesh": "SM_BatchH0_H_Props_NavalBattle_LiquidTank_01_BDE5829B508B1FDA6F14D85065947458",
+      "meshSize_m": [
+        17.76,
+        8.51,
+        17.76
+      ],
+      "meshNote": "batch 网格原始尺寸 17.76×8.51×17.76 m，actor 统一 1.3 倍缩放后约 23.09×11.06×23.09 m；与攀升 _04 网格 22.2×10.39×22.2 m 基本同尺寸。",
+      "attakerId": null,
+      "attakerId_note": "主罐 BP 未覆盖 AttakerId；爆炸由 NavalBattle_OilTankEvent 的 DamageEventVolumeBox 驱动",
+      "explode": null,
+      "health": 10000,
+      "health_note": "正式服客户端 DestructibleItemDataConfig[9029].Health=10000，ClassName/资产路径精确匹配；BP未覆盖OverrideHealth。表内配置已验证，服务器热更及实战尚未验证。",
+      "eventVolume": {
+        "damageDistanceMap_cm": [
+          [
+            8000,
+            0
+          ],
+          [
+            5000,
+            20
+          ],
+          [
+            3000,
+            50
+          ],
+          [
+            0,
+            200
+          ]
+        ],
+        "createdDestroyDistance_cm": 5000,
+        "startSequenceThreshold": 9000,
+        "lossHealthThresholds": [
+          9999,
+          9600,
+          9200
+        ]
+      },
+      "health_source": {
+        "table": "DestructibleItemDataConfig",
+        "row": "9029",
+        "field": "Health",
+        "evidence": "out/health_followup_assets/json/DestructibleItemDataConfig.json"
+      },
+      "sameAs": "Iceland_main_oiltank",
+      "transform_ue": [
+        [
+          96973.22,
+          -99556.17,
+          -6246.083,
+          0.0,
+          114.999916,
+          0.0
+        ],
+        [
+          97103.21,
+          -102801.03,
+          -5833.7734,
+          0.0,
+          110.000015,
+          0.0
+        ],
+        [
+          95705.74,
+          -94071.18,
+          -6603.754,
+          0.0,
+          -60.000088,
+          0.0
+        ]
+      ],
+      "transform_web": [
+        [
+          969.7322,
+          -62.46083,
+          -995.5617
+        ],
+        [
+          971.0321,
+          -58.337734,
+          -1028.0103
+        ],
+        [
+          957.0574,
+          -66.03754,
+          -940.7118
+        ]
+      ],
+      "yaw": [
+        114.999916,
+        110.000015,
+        -60.000088
+      ],
+      "scale": 1.3,
+      "sequences": [
+        "/Game/Maps/NavalBattle/GenericConfig/Seq_OilTank2.Seq_OilTank2",
+        "/Game/Maps/NavalBattle/GenericConfig/Seq_OilTank3.Seq_OilTank3",
+        "/Game/Maps/NavalBattle/GenericConfig/Seq_OilTank1.Seq_OilTank1"
+      ]
+    }
+  }
+}

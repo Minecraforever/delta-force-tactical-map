@@ -1,0 +1,570 @@
+{
+  "schema": 1,
+  "generated": "2026-11-15",
+  "note": "可破坏/可爆炸结构清单；部分汽车/卡车有可破坏 BP（救护车、卡车、皮卡、AA 导弹车），其余车辆为装饰静态网格。",
+  "explosiveVehicleBPs": [
+    "BP_D_SM_H_Industrial_Vehicle_Ambulances_01_Des",
+    "BP_D_SM_H_Transport_Vehicle_TruckVehicle_01_A_Des",
+    "BP_D_SM_FutureTech_Vehicle_Truck_02_Des",
+    "BP_D_Breakable_Vehicle1",
+    "BP_D_SM_Military_Vehicle_AAmissile_01_a",
+    "BP_D_Transport_Vehicle_PickupTruck_01"
+  ],
+  "oilExplode": {
+    "id": 1982002,
+    "radiusCm": 1500,
+    "fullRadiusCm": 600,
+    "damage": 100,
+    "minDamage": 30,
+    "vehicleDamage": 100,
+    "minVehicleDamage": 10,
+    "penetrateLevel": 5,
+    "bunkerDamageRate": 0.7,
+    "rangeAttenuation": true,
+    "source": "DamageExplodeValue.json row 1982002（BP_D_SM_H_FutureTech_Props_OilTank_01.AttakerId）"
+  },
+  "skylineExplode": {
+    "id": 1982099,
+    "radiusCm": 1500,
+    "fullRadiusCm": 600,
+    "damage": 200,
+    "minDamage": 30,
+    "vehicleDamage": 100,
+    "minVehicleDamage": 10,
+    "penetrateLevel": 5,
+    "bunkerDamageRate": 0.7,
+    "rangeAttenuation": true,
+    "source": "DamageExplodeValue.json row 1982099（Skyline OilTank_01_Des，OverrideHealth=200）",
+    "health": 200
+  },
+  "maps": {
+    "Iceland": {
+      "name": "Iceland",
+      "structures": [
+        {
+          "kind": "主油罐",
+          "asset": "SM_IceLand_Building_Far_IndustrialTtorageTanks_01",
+          "count": 1,
+          "positions": [
+            [
+              1962.1,
+              -208.64,
+              -1877.95
+            ]
+          ],
+          "labels": [
+            "主油罐"
+          ],
+          "mechanic": true,
+          "attakerId": null,
+          "health": 10000,
+          "explode": null,
+          "eventVolume": {
+            "damageDistanceMap_cm": [
+              [
+                8000,
+                0
+              ],
+              [
+                5000,
+                20
+              ],
+              [
+                3000,
+                50
+              ],
+              [
+                0,
+                200
+              ]
+            ],
+            "createdDestroyDistance_cm": 5000,
+            "startSequenceThreshold": 9000
+          },
+          "note": "真实立式罐模型；爆炸由大事件伤害体积驱动，BP未覆盖AttakerId/血量",
+          "healthSource": "DestructibleItemDataConfig[3036].Health（客户端配置，未实战验证）"
+        },
+        {
+          "kind": "小油罐",
+          "asset": "SM_Industrial_Mechanical_ConcreteSilo_03d",
+          "count": 3,
+          "positions": [
+            [
+              2010.3,
+              -209.88,
+              -1878.99
+            ],
+            [
+              1996.37,
+              -209.88,
+              -1874.79
+            ],
+            [
+              2024.38,
+              -209.93,
+              -1883.16
+            ]
+          ],
+          "labels": [
+            "小油罐",
+            "小油罐",
+            "小油罐"
+          ],
+          "mechanic": true,
+          "attakerId": 1982099,
+          "health": 50,
+          "explode": {
+            "id": 1982099,
+            "radiusCm": 1500,
+            "fullRadiusCm": 600,
+            "damage": 200,
+            "minDamage": 30,
+            "vehicleDamage": 100,
+            "minVehicleDamage": 10,
+            "penetrateLevel": 5,
+            "bunkerDamageRate": 0.7,
+            "rangeAttenuation": true,
+            "source": "DamageExplodeValue.json row 1982099（BP_D_SM_Industrial_Mechanical_ConcreteSilo_03d.AttakerId）"
+          },
+          "note": "真实立式小罐；引爆参数引自DamageExplodeValue 1982099",
+          "healthSource": "DestructibleItemDataConfig[3031].Health（客户端配置，未实战验证）"
+        }
+      ],
+      "vehicles": [
+        {
+          "label": "运输平台",
+          "count": 74
+        }
+      ]
+    },
+    "NavalBattle": {
+      "name": "NavalBattle",
+      "structures": [
+        {
+          "kind": "储罐",
+          "asset": "SM_H_Props_NavalBattle_LiquidTank_02",
+          "count": 10,
+          "positions": [
+            [
+              993.32,
+              -64.14,
+              -937.21
+            ],
+            [
+              1000.92,
+              -40.35,
+              -1222.66
+            ],
+            [
+              1000.92,
+              -40.35,
+              -1218.91
+            ],
+            [
+              1096.87,
+              -40.35,
+              -1222.66
+            ],
+            [
+              1096.87,
+              -40.35,
+              -1218.91
+            ]
+          ],
+          "labels": [],
+          "yscale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "explode": {
+            "id": 1982002,
+            "radiusCm": 1500,
+            "fullRadiusCm": 600,
+            "damage": 100,
+            "minDamage": 30,
+            "vehicleDamage": 100,
+            "minVehicleDamage": 10,
+            "penetrateLevel": 5,
+            "bunkerDamageRate": 0.7,
+            "rangeAttenuation": true,
+            "source": "DamageExplodeValue.json row 1982002（BP_D_SM_H_FutureTech_Props_OilTank_01.AttakerId）"
+          },
+          "note": "港口罐区，含 4+4 阵列"
+        },
+        {
+          "kind": "储罐",
+          "asset": "SM_H_Props_NavalBattle_LiquidTank_03",
+          "count": 10,
+          "positions": [
+            [
+              1000.92,
+              -40.35,
+              -1206.28
+            ],
+            [
+              1000.92,
+              -40.35,
+              -1222.66
+            ],
+            [
+              1096.87,
+              -40.35,
+              -1222.66
+            ],
+            [
+              1096.87,
+              -40.35,
+              -1218.91
+            ],
+            [
+              993.32,
+              -64.14,
+              -934.21
+            ]
+          ],
+          "labels": [],
+          "yscale": [
+            1.141,
+            1.141,
+            1.141
+          ],
+          "explode": {
+            "id": 1982002,
+            "radiusCm": 1500,
+            "fullRadiusCm": 600,
+            "damage": 100,
+            "minDamage": 30,
+            "vehicleDamage": 100,
+            "minVehicleDamage": 10,
+            "penetrateLevel": 5,
+            "bunkerDamageRate": 0.7,
+            "rangeAttenuation": true,
+            "source": "DamageExplodeValue.json row 1982002（BP_D_SM_H_FutureTech_Props_OilTank_01.AttakerId）"
+          },
+          "note": "与 _02 同罐区"
+        },
+        {
+          "kind": "油桶",
+          "asset": "SM_M_Props_NavalBattle_Barrel_01",
+          "count": 146,
+          "positions": [
+            [
+              625.8,
+              -69.64,
+              -923.38
+            ],
+            [
+              596.51,
+              -68.32,
+              -949.75
+            ],
+            [
+              616.65,
+              -69.27,
+              -917.5
+            ],
+            [
+              567.48,
+              -69.25,
+              -947.69
+            ],
+            [
+              934.96,
+              -60.05,
+              -1015.21
+            ],
+            [
+              1001.14,
+              -65.89,
+              -1001.02
+            ],
+            [
+              995.75,
+              -64.81,
+              -946.95
+            ],
+            [
+              985.95,
+              -66.03,
+              -929.0
+            ],
+            [
+              970.89,
+              -66.04,
+              -951.58
+            ],
+            [
+              940.65,
+              -68.23,
+              -939.38
+            ],
+            [
+              927.82,
+              -68.23,
+              -952.09
+            ],
+            [
+              987.38,
+              -47.74,
+              -1089.29
+            ],
+            [
+              1006.71,
+              -66.03,
+              -1057.63
+            ],
+            [
+              941.81,
+              -60.05,
+              -1048.43
+            ],
+            [
+              929.75,
+              -60.05,
+              -1039.76
+            ],
+            [
+              944.74,
+              -55.14,
+              -1091.56
+            ]
+          ],
+          "labels": [],
+          "yscale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "explode": null,
+          "note": "港口油桶"
+        },
+        {
+          "kind": "油桶",
+          "asset": "SM_M_Props_NavalBattle_Barrel_02",
+          "count": 17,
+          "positions": [
+            [
+              587.25,
+              -69.64,
+              -940.61
+            ],
+            [
+              970.89,
+              -66.04,
+              -952.57
+            ],
+            [
+              992.77,
+              -66.04,
+              -948.09
+            ],
+            [
+              937.98,
+              -68.24,
+              -964.32
+            ],
+            [
+              1078.89,
+              -66.0,
+              -1002.08
+            ],
+            [
+              608.57,
+              -69.28,
+              -933.16
+            ],
+            [
+              621.51,
+              -69.77,
+              -920.01
+            ],
+            [
+              925.53,
+              -57.24,
+              -1065.9
+            ]
+          ],
+          "labels": [],
+          "yscale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "explode": null,
+          "note": "港口油桶"
+        },
+        {
+          "kind": "车辆残骸",
+          "asset": "SM_Military_Vehicle_OplotMTank_01_Damage",
+          "count": 1,
+          "positions": [
+            [
+              1478.74,
+              -65.51,
+              -1175.86
+            ]
+          ],
+          "labels": [],
+          "yscale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "explode": null,
+          "note": "装饰/掩体"
+        }
+      ],
+      "vehicles": [
+        {
+          "label": "卡车",
+          "count": 9
+        },
+        {
+          "label": "叉车",
+          "count": 8
+        }
+      ]
+    },
+    "Shafted": {
+      "name": "Shafted",
+      "structures": [
+        {
+          "kind": "储罐",
+          "asset": "SM_H_FutureTech_Props_OilTank_01A",
+          "count": 6,
+          "positions": [
+            [
+              351.29,
+              1.87,
+              -464.43
+            ],
+            [
+              425.22,
+              1.14,
+              -396.7
+            ],
+            [
+              413.83,
+              1.52,
+              -411.39
+            ],
+            [
+              401.49,
+              1.76,
+              -473.42
+            ]
+          ],
+          "labels": [],
+          "yscale": [
+            1.117,
+            1.166,
+            1.117
+          ],
+          "explode": {
+            "id": 1982002,
+            "radiusCm": 1500,
+            "fullRadiusCm": 600,
+            "damage": 100,
+            "minDamage": 30,
+            "vehicleDamage": 100,
+            "minVehicleDamage": 10,
+            "penetrateLevel": 5,
+            "bunkerDamageRate": 0.7,
+            "rangeAttenuation": true,
+            "source": "DamageExplodeValue.json row 1982002（BP_D_SM_H_FutureTech_Props_OilTank_01.AttakerId）"
+          },
+          "note": "真实油罐群"
+        },
+        {
+          "kind": "储罐",
+          "asset": "SM_H_Shafted_Mechanical_LiquidTank_01",
+          "count": 4,
+          "positions": [
+            [
+              628.87,
+              30.22,
+              -403.48
+            ],
+            [
+              634.7,
+              27.77,
+              -463.32
+            ],
+            [
+              660.03,
+              27.31,
+              -509.56
+            ],
+            [
+              660.03,
+              27.25,
+              -560.6
+            ]
+          ],
+          "labels": [],
+          "yscale": [
+            2.0,
+            2.0,
+            2.0
+          ],
+          "explode": {
+            "id": 1982002,
+            "radiusCm": 1500,
+            "fullRadiusCm": 600,
+            "damage": 100,
+            "minDamage": 30,
+            "vehicleDamage": 100,
+            "minVehicleDamage": 10,
+            "penetrateLevel": 5,
+            "bunkerDamageRate": 0.7,
+            "rangeAttenuation": true,
+            "source": "DamageExplodeValue.json row 1982002（BP_D_SM_H_FutureTech_Props_OilTank_01.AttakerId）"
+          },
+          "note": "机械液罐"
+        }
+      ],
+      "vehicles": [
+        {
+          "label": "卡车",
+          "count": 11
+        },
+        {
+          "label": "火车皮",
+          "count": 103
+        },
+        {
+          "label": "运输平台",
+          "count": 18
+        }
+      ]
+    },
+    "Skyline": {
+      "name": "Skyline",
+      "structures": [
+        {
+          "kind": "储罐",
+          "asset": "SM_H_Props_Skyline_OilTank_01",
+          "count": 0,
+          "positions": [],
+          "explode": null,
+          "note": "天际城油罐，爆炸参数另见 1982099（high 未收录）"
+        }
+      ],
+      "vehicles": [
+        {
+          "label": "大巴",
+          "count": 81
+        },
+        {
+          "label": "卡车",
+          "count": 173
+        },
+        {
+          "label": "轿车",
+          "count": 25
+        }
+      ]
+    }
+  }
+}

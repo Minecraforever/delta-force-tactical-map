@@ -417,6 +417,32 @@
   #cutPanel .cutNote { color: #8ea3bd; font-size: 10.5px; text-align: center; line-height: 1.5; }
   #cutPanel .cutDatumNote { color: #7fd4ff; font-size: 10px; text-align: center; line-height: 1.4; }
   #cutPanel .cutDatumNote[hidden] { display: none !important; }
+  /* 场景切面：已迁移到主功能栏「03 场景切面」，面板内不再用浮层。 */
+  #paneCut #cutPanel { width: auto; padding: 0; border: 0; border-radius: 0;
+    background: none; box-shadow: none; backdrop-filter: none; }
+  #paneCut #cutScale { height: min(46vh, 390px); }
+  #paneCut #cutTicks { right: 44px; }
+  #paneCut #cutFineScale { position: absolute; right: 0; top: 0; bottom: 0; width: 36px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  #paneCut #cutFineTrack { position: relative; flex: 1 1 auto; width: 26px; border-radius: 13px;
+    border: 1px solid #2a3d55; background: rgba(255,255,255,.05); touch-action: none; overflow: visible; }
+  #paneCut #cutFineTrack:focus-visible { outline: 1px solid #3f9bff; outline-offset: 2px; }
+  #paneCut #cutFineFill { position: absolute; left: 0; right: 0; bottom: 0; height: 50%;
+    border-radius: 12px; background: linear-gradient(to top, rgba(71,168,255,.62), rgba(71,168,255,.14)); }
+  #paneCut #cutFineCenter { position: absolute; left: 0; right: 0; top: 50%; height: 0;
+    border-top: 1px solid rgba(127,212,255,.65); pointer-events: none; }
+  #paneCut #cutFineHandle { position: absolute; left: -3px; width: 32px; height: 8px;
+    transform: translateY(50%); border-radius: 3px; background: #eaf6ff; pointer-events: none;
+    box-shadow: 0 0 0 1px #2f7fd1, 0 0 10px rgba(71,168,255,.85); }
+  #paneCut #cutFineReadout { flex: 0 0 auto; font: 8px/1 Consolas, monospace; color: #8fdcff;
+    white-space: nowrap; }
+  #paneCut .cutFilterRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  #paneCut .cutFilterRow button { padding: 6px 2px; font-size: 11.5px; }
+  #paneCut .cutFilterRow button.on { color: #dff3ff; border-color: #3d8fc8; background: #17314a; }
+  #paneCut .cutToolsRow { margin-top: 6px; }
+  #paneCut .cutToolsRow #cutScaleMode { flex: 1; }
+  #paneCut .cutToolsRow #cutClose { flex: 0 0 86px; }
+  #paneCut #cutFilterNote { text-align: left; }
   /* 右栏展开后视口变窄，顶部阶段栏会压住它；此时贴到小地图正下方。
      右侧再留 30px 给「收起」把手，避免把手压住小地图和按钮。 */
   body.rail-open #minimap { right: 42px; }
@@ -468,11 +494,12 @@
   <div class="navTitle">主要功能</div>
   <button id="tabMap" class="navItem on"><span>01</span>地图功能</button>
   <button id="tabVehicles" class="navItem commander-only"><span>02</span>部署系统</button>
-  <button id="tabLabels" class="navItem"><span>03</span>文字标签</button>
-  <button id="tabSupport" class="navItem commander-only"><span>04</span>阵地支援</button>
-  <button id="tabBallistics" class="navItem commander-only"><span>05</span>弹道解算</button>
-  <button id="tabPlan" class="navItem"><span>06</span>方案管理</button>
-  <button id="tabSystem" class="navItem"><span>07</span>系统信息</button>
+  <button id="tabCut" class="navItem"><span>03</span>场景切面</button>
+  <button id="tabBallistics" class="navItem commander-only"><span>04</span>弹道解算</button>
+  <button id="tabSupport" class="navItem commander-only"><span>05</span>阵地支援</button>
+  <button id="tabLabels" class="navItem"><span>06</span>文字标签</button>
+  <button id="tabPlan" class="navItem"><span>07</span>方案管理</button>
+  <button id="tabSystem" class="navItem"><span>08</span>系统信息</button>
   <div class="navHint">鼠标移到最左侧自动打开，也可点击「功能」按钮。</div>
 </aside>
 <div id="panel">
@@ -733,6 +760,43 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
     <div class="note" id="vehSectorInfo"></div>
           <div class="note" id="vehList">当前图暂无固定载具部署数据。</div>
   </section>
+  <section id="paneCut" hidden>
+  <h2>场景切面</h2>
+  <div class="note">切面按高度切除地形/建筑；「切除几何」额外切边界、体积、标签。默认不切这些叠加几何；「保留地形 / 保留建筑」可豁免对应地形/建筑。</div>
+  <div class="buttons cutFilterRow">
+    <button id="cutGeometry" title="额外切除边界、体积、标签等叠加几何；地形/建筑始终按高度切除">切除几何</button>
+    <button id="cutKeepTerrain" title="保留地形：开启时地形不参与切除">保留地形</button>
+    <button id="cutKeepBuildings" title="保留建筑：开启时建筑/事件场景不参与切除">保留建筑</button>
+  </div>
+  <div class="note" id="cutFilterNote">当前：全部保留（不会切除任何几何）。</div>
+  <div id="cutPanel">
+    <div class="cutValueRow">
+      <input id="cutValue" type="number" step="0.01" inputmode="decimal" aria-label="切面高度（米）" />
+      <span class="cutUnit">m</span>
+    </div>
+    <div id="cutScale">
+      <div id="cutTrack" tabindex="0" role="slider" aria-label="切面高度" aria-orientation="vertical">
+        <div id="cutFill"></div>
+      </div>
+      <div id="cutHandle"></div>
+      <div id="cutTicks"></div>
+      <div id="cutFineScale" title="高精度微调：以当前高度为中心 ±5 m（共 10 m）">
+        <div id="cutFineTrack" tabindex="0" role="slider" aria-label="切面高度高精度微调（±5 米）" aria-orientation="vertical">
+          <div id="cutFineFill"></div>
+          <div id="cutFineCenter"></div>
+          <div id="cutFineHandle"></div>
+        </div>
+        <div id="cutFineReadout">±5m</div>
+      </div>
+    </div>
+    <div class="cutNote">条以上隐藏 · 往下拖</div>
+    <div class="cutDatumNote" id="cutDatumNote" hidden title="对数坐标的基准：当前目标点中位高度"></div>
+  </div>
+  <div class="buttons cutToolsRow">
+    <button id="cutScaleMode" title="切换高度坐标：对数 / 线性">对数</button>
+    <button id="cutClose" title="关闭场景切面并恢复完整场景">关闭切面</button>
+  </div>
+  </section>
   <section id="paneLabels" hidden>
   <h2>文字标签</h2>
   <div class="note">在地图任意点位安插文字标签，用来约定点位名称、做对内培训。标签按「地图 → 阶段」保存进当前方案；切换顶部阶段会切换到该阶段的那一组标签（「全部阶段」是单独一组）。</div>
@@ -831,6 +895,31 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
       <table class="beTable beFacts" id="beMechanicParams"></table>
       <div class="beSectionTitle">游戏内播报</div>
       <div class="beMechQuotes" id="beMechanicBroadcasts"></div>
+    </div>
+    <div id="beSectorShift" hidden>
+      <div class="beMechanicHead">
+        <span class="beMechanicName" id="beSectorName"></span>
+        <span class="beMechanicSub" id="beSectorSub"></span>
+      </div>
+      <div class="note" id="beSectorSummary"></div>
+      <div class="beSectionTitle">阶段与变更时间</div>
+      <table class="beTable beFacts" id="beSectorTable"></table>
+      <div class="beSimRow">
+        <span class="beSimLabel">预览</span>
+        <select id="beSectorStage" style="flex:1"></select>
+        <button id="beSectorPlay" type="button">播放变更</button>
+      </div>
+      <div class="beBarWrap">
+        <div class="beBar"><div id="beSectorFill" class="beBarFill" style="width:0%"></div></div>
+        <div class="beBarText"><span id="beSectorTime"></span><span id="beSectorStatus"></span></div>
+      </div>
+    </div>
+    <div id="beStructures" hidden>
+      <div class="beSectionTitle">机制结构</div>
+      <table class="beTable beFacts" id="beStructureTable"></table>
+      <div class="buttons" style="margin-top:6px">
+        <button id="tOilBlast" title="默认隐藏；打开后在地图上显示油罐爆炸伤害范围">爆炸范围</button>
+      </div>
     </div>
     </div>
   </section>
@@ -1004,31 +1093,6 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
     </div>
   </div>
   <button id="fpToggle">观察视角</button>
-  <div id="cutDock">
-    <button id="cutToggle" title="场景切面：隐藏高度条以上的全部内容">场景切面</button>
-    <div id="cutPanel" hidden>
-      <div class="cutHead">
-        <span>场景切面</span>
-        <div class="cutHeadTools">
-          <button id="cutScaleMode" title="切换高度坐标：对数 / 线性">对数</button>
-          <button id="cutClose" title="关闭场景切面">✕</button>
-        </div>
-      </div>
-      <div class="cutValueRow">
-        <input id="cutValue" type="number" step="0.5" inputmode="decimal" aria-label="切面高度（米）" />
-        <span class="cutUnit">m</span>
-      </div>
-      <div id="cutScale">
-        <div id="cutTrack" tabindex="0" role="slider" aria-label="切面高度" aria-orientation="vertical">
-          <div id="cutFill"></div>
-        </div>
-        <div id="cutHandle"></div>
-        <div id="cutTicks"></div>
-      </div>
-      <div class="cutNote">条以上隐藏 · 往下拖</div>
-      <div class="cutDatumNote" id="cutDatumNote" hidden title="对数坐标的基准：当前目标点中位高度"></div>
-    </div>
-  </div>
   <div id="mapEmptyState" hidden>
     <div class="emptyTitle">未选择地图</div>
     <div class="emptyText">从右侧「地图」下拉选择一张地图；未选择时不会加载地图资源。</div>
@@ -1099,6 +1163,10 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
     <div class="buttons" id="tierButtons">
       <button id="tierLow" class="on">低精度</button>
       <button id="tierHigh" title="选择当前地图的本地高精度 MFPK；文件不会上传">高精度 · 导入包</button>
+    </div>
+    <h2>机制结构</h2>
+    <div class="buttons">
+      <button id="tMechLabels" title="默认隐藏；打开后在地图上显示有爆炸/生命参数的机制结构标签">参数标签</button>
     </div>
     <h2>天空</h2>
     <div class="row">
@@ -1179,14 +1247,14 @@ let modeStateToken = 0;
 let baseMinimapCfg = null;
 let baseMinimapRange = 150;
 let tdmReturnView = null;
-const mapCodes = ["Iceland", "Cracked", "Gibraltar", "Shafted", "Crest", "Retrowar", "Derail", "NavalBattle", "Mogadishu", "Skyline"];
+const mapCodes = ["Iceland", "Cracked", "Gibraltar", "Shafted", "Retrowar", "Derail", "NavalBattle", "Mogadishu", "Skyline"];
 const requestedMapRaw = PAGE_PARAMS.get('map');
 const requestedMap = requestedMapRaw && requestedMapRaw.toLowerCase() !== 'none' ? requestedMapRaw : '';
 const MAP = requestedMap
   ? (mapCodes.find(code => code.toLowerCase() === requestedMap.toLowerCase()) || '')
   : '';
 let MAP_ROOT = MAP ? './map/' + MAP + '/' : '';
-const MAP_ASSET_VERSION = '20261115_9';
+const MAP_ASSET_VERSION = '20261126_1';
 function versionedMapUrl(url) {
   if (!url) return url;
   return url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(MAP_ASSET_VERSION);
@@ -1419,9 +1487,10 @@ function applyModeCopy() {
     IS_TDM ? '团队死斗部署区' : '部署详情';
   document.getElementById('predHeading').textContent =
     IS_TDM ? '部署点安全预测' : '复活点预测';
-  document.querySelector('#tabLabels span').textContent = IS_TDM ? '02' : '03';
-  document.querySelector('#tabPlan span').textContent = IS_TDM ? '03' : '06';
-  document.querySelector('#tabSystem span').textContent = IS_TDM ? '04' : '07';
+  document.querySelector('#tabCut span').textContent = IS_TDM ? '02' : '03';
+  document.querySelector('#tabLabels span').textContent = IS_TDM ? '03' : '06';
+  document.querySelector('#tabPlan span').textContent = IS_TDM ? '04' : '07';
+  document.querySelector('#tabSystem span').textContent = IS_TDM ? '05' : '08';
   const stageHeading = document.querySelector('#stageSection h2');
   if (stageHeading) stageHeading.textContent = IS_CONQUEST ? `${modeTitle}图层` : '攻防阶段';
   const sectorToggle = document.getElementById('tSector');
@@ -1550,9 +1619,9 @@ function restoreTabScroll(name) {
 }
 function switchTab(name, options = {}) {
   if (IS_TDM && (name === 'ballistics' || name === 'vehicles' || name === 'support')) name = 'map';
-  const panes = { system: 'paneSystem', map: 'paneMap', ballistics: 'paneBallistics', plan: 'panePlan', vehicles: 'paneVehicles', support: 'paneSupport', labels: 'paneLabels' };
-  const buttons = { system: 'tabSystem', map: 'tabMap', ballistics: 'tabBallistics', plan: 'tabPlan', vehicles: 'tabVehicles', support: 'tabSupport', labels: 'tabLabels' };
-  const labels = { system: '系统信息', map: '地图功能', ballistics: '弹道解算', plan: '方案管理', vehicles: '部署系统', support: '阵地支援', labels: '文字标签' };
+  const panes = { system: 'paneSystem', map: 'paneMap', ballistics: 'paneBallistics', plan: 'panePlan', vehicles: 'paneVehicles', cut: 'paneCut', support: 'paneSupport', labels: 'paneLabels' };
+  const buttons = { system: 'tabSystem', map: 'tabMap', ballistics: 'tabBallistics', plan: 'tabPlan', vehicles: 'tabVehicles', cut: 'tabCut', support: 'tabSupport', labels: 'tabLabels' };
+  const labels = { system: '系统信息', map: '地图功能', ballistics: '弹道解算', plan: '方案管理', vehicles: '部署系统', cut: '场景切面', support: '阵地支援', labels: '文字标签' };
   if (!panes[name]) name = 'map';
   // 首次恢复时不要用当前（尚未恢复的）滚动位置覆盖上次记录。
   if (options.restore !== true && activeTab && activeTab !== name) saveTabScroll(activeTab);
@@ -1607,6 +1676,12 @@ for (const [id, name] of [['tabSystem', 'system'], ['tabMap', 'map'], ['tabBalli
     hideNav(true);
   });
 }
+document.getElementById('tabCut').addEventListener('click', () => {
+  switchTab('cut');
+  cutOpen();
+  setPanelCollapsed(false);
+  hideNav(true);
+});
 navToggle.addEventListener('click', () => {
   if (navDrawer.classList.contains('open')) hideNav(true);
   else showNav(true);
@@ -1770,14 +1845,18 @@ const renderer = new THREE.WebGLRenderer({
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
-/* 场景切面：水平裁剪面，隐藏高度条以上的全部内容（看室内 / 地下结构）。
-   裁剪面常驻（关闭时放在 +1000 m，什么也裁不到），这样所有材质启动时就编译好
-   1 个裁剪面的 shader，开关只改高度，运行中不重编译、不卡顿。
-   法线 (0,-1,0) + constant=h：worldY > h 的片元被丢弃。天空穹顶是自定义 shader，不受裁剪。 */
+/* 场景切面：水平裁剪面，按类别只裁地形/建筑；标签、部署层、标点等不参与裁剪。
+   用 local clipping（材质级 clippingPlanes）而不是 renderer.clippingPlanes，
+   这样「保留地形 / 保留建筑」可以真正豁免对应材质。
+   法线 (0,-1,0) + constant=h：worldY > h 的片元被丢弃。 */
 const CUT_OFF_HEIGHT = 1e6;
 const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), CUT_OFF_HEIGHT);
-const cutState = { on: false, height: 0, min: -100, max: 200, saved: null, log: true, datum: 0 };
-renderer.clippingPlanes = [cutPlane];
+const cutState = {
+  on: false, height: 0, min: -100, max: 200, saved: null, log: true, datum: 0,
+  cutGeometry: false, keepTerrain: false, keepBuildings: false,
+};
+renderer.localClippingEnabled = true;
+renderer.clippingPlanes = [];
 // 用真正在用的那个 WebGL 上下文再读一次显卡名（比探测用的临时上下文更准）
 try {
   const real = renderer.getContext();
@@ -1839,6 +1918,8 @@ let suppressMarkClick = false;
 const MARK_COLORS = { A: 0xff5252, B: 0x4db6ff, C: 0xffd54f, D: 0x69f0ae, E: 0xce93ff };
 const markPoints = { A: [], B: [], C: [], D: [], E: [] };
 const markLabels = [];
+const mechanismLabels = [];
+let showMechanismLabels = false;
 let markGroup = new THREE.Group();
 scene.add(markGroup);
 
@@ -2514,7 +2595,7 @@ async function loadFlightData() {
  * ------------------------------------------------------------------ */
 /* MFPK 单文件数据包（可选快速通道）：整档几何 + 其引用的底色贴图打成一个
  * 二进制文件，浏览器每档只发 1 次请求，减少数百/上千次 HTTP 往返。 */
-const SPLIT_MFPK = {"map/Crest/Crest_low.mfpk":{"parts":["Crest_low.mfpk.part01","Crest_low.mfpk.part02","Crest_low.mfpk.part03"],"size":11508392},"map/Retrowar/Retrowar_low.mfpk":{"parts":["Retrowar_low.mfpk.part01","Retrowar_low.mfpk.part02"],"size":65557912},"map/Mogadishu/Mogadishu_low.mfpk":{"parts":["Mogadishu_low.mfpk.part01","Mogadishu_low.mfpk.part02"],"size":73851680},"map/Skyline/Skyline_low.mfpk":{"parts":["Skyline_low.mfpk.part01","Skyline_low.mfpk.part02","Skyline_low.mfpk.part03","Skyline_low.mfpk.part04","Skyline_low.mfpk.part05","Skyline_low.mfpk.part06","Skyline_low.mfpk.part07","Skyline_low.mfpk.part08","Skyline_low.mfpk.part09","Skyline_low.mfpk.part10","Skyline_low.mfpk.part11","Skyline_low.mfpk.part12"],"size":46242136},"map/Skyline/Skyline_lowextra.mfpk":{"parts":["Skyline_lowextra.mfpk.part01","Skyline_lowextra.mfpk.part02","Skyline_lowextra.mfpk.part03","Skyline_lowextra.mfpk.part04","Skyline_lowextra.mfpk.part05","Skyline_lowextra.mfpk.part06","Skyline_lowextra.mfpk.part07","Skyline_lowextra.mfpk.part08"],"size":33503060}};
+const SPLIT_MFPK = {"map/Retrowar/Retrowar_low.mfpk":{"parts":["Retrowar_low.mfpk.part01","Retrowar_low.mfpk.part02"],"size":65557912},"map/Mogadishu/Mogadishu_low.mfpk":{"parts":["Mogadishu_low.mfpk.part01","Mogadishu_low.mfpk.part02"],"size":73851680},"map/Skyline/Skyline_low.mfpk":{"parts":["Skyline_low.mfpk.part01","Skyline_low.mfpk.part02","Skyline_low.mfpk.part03","Skyline_low.mfpk.part04","Skyline_low.mfpk.part05","Skyline_low.mfpk.part06","Skyline_low.mfpk.part07","Skyline_low.mfpk.part08","Skyline_low.mfpk.part09","Skyline_low.mfpk.part10","Skyline_low.mfpk.part11","Skyline_low.mfpk.part12"],"size":46242136},"map/Skyline/Skyline_lowextra.mfpk":{"parts":["Skyline_lowextra.mfpk.part01","Skyline_lowextra.mfpk.part02","Skyline_lowextra.mfpk.part03","Skyline_lowextra.mfpk.part04","Skyline_lowextra.mfpk.part05","Skyline_lowextra.mfpk.part06","Skyline_lowextra.mfpk.part07","Skyline_lowextra.mfpk.part08"],"size":33503060}};
 async function fetchMfpkBytes(url) {
   const packagePath = url.split('?')[0];
   if (packagePath.endsWith('/' + MAP + '_high.mfpk') && onlineHighFiles.has(MAP)) {
@@ -2965,6 +3046,7 @@ async function loadTier(name) {
       hud.textContent = `${tierLabel} 已载入：${loadedCount} 个实例 · ${instTris.toLocaleString('en-US')} 三角面${missing ? ` · ${missing} 个网格未打包` : ''}${failed ? ` · ${failed} 个网格解析失败` : ''}`;
       group.visible = tierState[name] && buildingsVisible;
       applyMeshHides();
+      if (cutState.on) applySceneCut();
       collidableDirty = true;
       return;
     } catch (error) {
@@ -3023,6 +3105,7 @@ async function loadEventOverlay(eventCode) {
   });
   try { await Promise.all(workers); }
   finally { pkg.release(); }
+  if (cutState.on) applySceneCut();
   collidableDirty = true;
 }
 
@@ -3336,6 +3419,10 @@ const VOL3D_COLORS = {
 const deviceGroup = new THREE.Group();
 deviceGroup.name = 'eventDevices';
 scene.add(deviceGroup);
+const oilBlastGroup = new THREE.Group();
+oilBlastGroup.name = 'oilBlastVolumes';
+oilBlastGroup.visible = false;
+scene.add(oilBlastGroup);
 const deviceLabels = [];
 let devicesData = [];
 let areasData = [];
@@ -3454,6 +3541,11 @@ let bigEventData = null;
 let bigEventDataLoaded = false;
 let bigEventMechanics = null;
 let bigEventMechanicsLoaded = false;
+let sectorTransformData = null;
+let sectorTransformLoaded = false;
+let mechanismStructures = null;
+let mechanismStructuresLoaded = false;
+let sectorShiftAnim = 0;
 let bigEventNode = null;
 let bigEventNodeKey = '';
 let bigEventShots = 0;
@@ -3469,6 +3561,133 @@ async function loadBigEventData() {
     bigEventData = null;
   }
   await loadBigEventMechanics();
+  await loadSectorTransformData();
+  await loadMechanismStructures();
+}
+
+async function loadMechanismStructures() {
+  if (mechanismStructuresLoaded) return;
+  mechanismStructuresLoaded = true;
+  try {
+    mechanismStructures = await (await fetch('./data/mechanism_structures.json', { cache: 'no-store' })).json();
+  } catch (error) {
+    mechanismStructures = null;
+  }
+}
+
+function rebuildMechanismLabels() {
+  for (const item of mechanismLabels) item.div.remove();
+  mechanismLabels.length = 0;
+  const entry = mechanismStructures?.maps?.[MAP];
+  const structures = (entry?.structures || []).filter((s) => (s.explode || s.eventVolume || s.health) && Array.isArray(s.positions) && s.positions.length);
+  for (const structure of structures) {
+    const explode = structure.explode;
+    const text = explode
+      ? `${structure.kind || '机制结构'} · 爆炸 ${(Number(explode.radiusCm) / 100).toFixed(1)}m · 伤害 ${explode.damage}`
+      : `${structure.kind || '机制结构'} · 事件伤害 ${structure.eventVolume?.damageDistanceMap_cm?.[0]?.[1] ?? 0}–${structure.eventVolume?.damageDistanceMap_cm?.at(-1)?.[1] ?? 0}`;
+    for (const [idx, p] of structure.positions.entries()) {
+      const div = document.createElement('div');
+      div.className = 'plabel';
+      const tag = structure.labels?.[idx] || structure.kind || '机制结构';
+      div.textContent = `${tag} · ${explode ? `爆炸 ${(Number(explode.radiusCm) / 100).toFixed(1)}m · 伤害 ${explode.damage}` : `事件伤害 ${text.split('事件伤害 ')[1] || '—'}`}`;
+      div.style.color = '#ff9a5c';
+      div.dataset.hidden = '1';
+      document.getElementById('labels').appendChild(div);
+      mechanismLabels.push({ div, pos: new THREE.Vector3(p[0], p[1] + 8, p[2]) });
+    }
+  }
+  showMechanismLabels = false;
+  const btn = document.getElementById('tMechLabels');
+  if (btn) {
+    btn.classList.remove('on');
+    btn.textContent = structures.length ? `参数标签 (${mechanismLabels.length})` : '参数标签';
+  }
+  for (const { div } of mechanismLabels) div.dataset.hidden = '1';
+}
+
+document.getElementById('tMechLabels')?.addEventListener('click', () => {
+  showMechanismLabels = !showMechanismLabels;
+  const btn = document.getElementById('tMechLabels');
+  if (btn) btn.classList.toggle('on', showMechanismLabels);
+  for (const { div } of mechanismLabels) div.dataset.hidden = showMechanismLabels ? '' : '1';
+});
+
+function rebuildOilBlastVolumes() {
+  while (oilBlastGroup.children.length) {
+    const child = oilBlastGroup.children.pop();
+    child.geometry?.dispose?.();
+    if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose?.());
+    else child.material?.dispose?.();
+  }
+  const entry = mechanismStructures?.maps?.[MAP];
+  if (!entry || !bigEventModeKey()) {
+    oilBlastGroup.visible = false;
+    return;
+  }
+  const addDisc = (x, y, z, radiusM, color, opacity) => {
+    const geo = new THREE.CircleGeometry(radiusM, 72);
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity, side: THREE.DoubleSide,
+      depthWrite: false, depthTest: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, y + 1.2, z);
+    mesh.renderOrder = 14;
+    oilBlastGroup.add(mesh);
+  };
+  const addRing = (x, y, z, radiusM, color) => {
+    const geo = new THREE.RingGeometry(Math.max(0.05, radiusM - 0.35), radiusM + 0.35, 72);
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity: 0.95, side: THREE.DoubleSide,
+      depthWrite: false, depthTest: false,
+    });
+    const ring = new THREE.Mesh(geo, mat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, y + 1.35, z);
+    ring.renderOrder = 15;
+    oilBlastGroup.add(ring);
+  };
+  for (const s of entry.structures || []) {
+    if (!Array.isArray(s.positions) || !s.positions.length) continue;
+    const volumes = [];
+    if (s.explode?.radiusCm) {
+      volumes.push({ r: Number(s.explode.radiusCm) / 100, color: 0xff5a3c, opacity: 0.10 });
+      if (s.explode.fullRadiusCm) volumes.push({ r: Number(s.explode.fullRadiusCm) / 100, color: 0xffb05a, opacity: 0.16 });
+    }
+    if (s.eventVolume?.damageDistanceMap_cm) {
+      for (const pair of s.eventVolume.damageDistanceMap_cm) {
+        const r = Number(pair[0]) / 100;
+        if (!(r > 0)) continue;
+        volumes.push({ r, color: r <= 30 ? 0xff5a3c : 0xffb05a, opacity: r <= 30 ? 0.12 : 0.06 });
+      }
+    }
+    for (const pos of s.positions) {
+      for (const v of volumes) {
+        addDisc(pos[0], pos[1], pos[2], v.r, v.color, v.opacity);
+        addRing(pos[0], pos[1], pos[2], v.r, v.color);
+      }
+    }
+  }
+  oilBlastGroup.visible = false;
+  const btn = document.getElementById('tOilBlast');
+  if (btn) btn.classList.remove('on');
+}
+
+document.getElementById('tOilBlast')?.addEventListener('click', () => {
+  if (!oilBlastGroup.children.length) return;
+  oilBlastGroup.visible = !oilBlastGroup.visible;
+  document.getElementById('tOilBlast')?.classList.toggle('on', oilBlastGroup.visible);
+});
+
+async function loadSectorTransformData() {
+  if (sectorTransformLoaded) return;
+  sectorTransformLoaded = true;
+  try {
+    sectorTransformData = await (await fetch('./data/big_event_point_changes.json', { cache: 'no-store' })).json();
+  } catch (error) {
+    sectorTransformData = null;
+  }
 }
 
 /* 提示性质的大事件机制（风暴眼/断层的天气、余震的地震）：可选文件，缺失时忽略 */
@@ -3503,6 +3722,84 @@ function currentBigEventMechanic() {
   const modeKey = bigEventModeKey();
   if (!modeKey || !bigEventMechanics?.maps) return null;
   return bigEventMechanics.maps[MAP] || null;
+}
+
+/* 据点变换：占领完成后进入的变更进度条（普通/攻防用 SectorTransTime，胜者为王用 CommanderSectorTransTime） */
+function currentSectorShift() {
+  if (!bigEventModeKey() || !sectorTransformData?.maps) return null;
+  const entry = sectorTransformData.maps[MAP];
+  if (!entry?.changes?.length) return null;
+  return { entry };
+}
+
+function currentMechanismStructures() {
+  if (!bigEventModeKey() || !mechanismStructures?.maps) return null;
+  return mechanismStructures.maps[MAP] || null;
+}
+
+function cancelSectorShiftAnim() {
+  sectorShiftAnim++;
+}
+
+function renderSectorShift(shift) {
+  const box = document.getElementById('beSectorShift');
+  if (!box) return;
+  const entry = shift.entry;
+  const name = document.getElementById('beSectorName');
+  if (name) name.textContent = `大事件据点变换 · ${entry.name || MAP}`;
+  const sub = document.getElementById('beSectorSub');
+  if (sub) sub.textContent = entry.event || '大事件';
+  const summary = document.getElementById('beSectorSummary');
+  if (summary) {
+    summary.textContent = '这里只列大事件期间发生的据点变换；常规阶段过渡不在此列，游戏内也不显示这个进度条的剩余时间。';
+  }
+  const table = document.getElementById('beSectorTable');
+  if (table) {
+    const header = '<tr><td>阶段</td><td>大事件分支</td><td>据点变化</td><td>持续时间</td><td>说明</td></tr>';
+    table.innerHTML = header + entry.changes.map((s) => {
+      const from = (s.from || []).join(' / ') || '—';
+      const to = (s.to || []).join(' / ') || '—';
+      return `<tr><td>${bigEventEscapeHtml(s.phase || '—')}</td>` +
+        `<td>${bigEventEscapeHtml(s.branch || '大事件')}</td>` +
+        `<td>${bigEventEscapeHtml(from)} → ${bigEventEscapeHtml(to)}</td>` +
+        `<td>${bigEventEscapeHtml(s.duration || '—')}</td>` +
+        `<td>${bigEventEscapeHtml(s.text || '')}</td></tr>`;
+    }).join('');
+    table.hidden = !entry.changes.length;
+  }
+  const stageRow = document.getElementById('beSectorStage')?.closest('.beSimRow');
+  if (stageRow) stageRow.hidden = true;
+  const bar = document.querySelector('#beSectorShift .beBarWrap');
+  if (bar) bar.hidden = true;
+  box.hidden = false;
+}
+
+function renderMechanismStructures(entry) {
+  const box = document.getElementById('beStructures');
+  if (!box) return;
+  const allRows = Array.isArray(entry?.structures) ? entry.structures : [];
+  const rows = allRows.filter((s) => s.explode || s.eventVolume || s.health);
+  const table = document.getElementById('beStructureTable');
+  if (table) {
+    const params = [];
+    for (const s of rows) {
+      const label = s.kind || '机制结构';
+      params.push([label, `${s.count ?? 0} 个`]);
+      if (s.eventVolume?.damageDistanceMap_cm) {
+        const d = s.eventVolume.damageDistanceMap_cm;
+        params.push([`${label} · 爆炸`, `按距离 ${d[0][1]}–${d[d.length - 1][1]} 伤害`]);
+      } else if (s.explode) {
+        const radius = Number(s.explode.radiusCm) / 100;
+        params.push([`${label} · 爆炸`, `${radius.toFixed(1)}m · ${s.explode.damage} 伤害`]);
+      }
+      params.push([`${label} · 生命`, s.health == null ? '本地包未记录' : `${s.health} 点`]);
+    }
+    table.innerHTML = params
+      .map(([key, value]) => `<tr><td>${bigEventEscapeHtml(key)}</td><td>${bigEventEscapeHtml(value)}</td></tr>`)
+      .join('');
+    table.hidden = !params.length;
+  }
+  box.hidden = !rows.length;
 }
 
 function disposeBigEventNode() {
@@ -3688,7 +3985,15 @@ function updateBigEventPanel() {
   if (!section) return;
   const view = currentBigEvent();
   const mechanic = view ? null : currentBigEventMechanic();
-  section.hidden = !view && !mechanic;
+  const shift = currentSectorShift();
+  const structures = currentMechanismStructures();
+  section.hidden = !view && !mechanic && !shift && !structures;
+  const shiftBox = document.getElementById('beSectorShift');
+  if (shift) renderSectorShift(shift);
+  else if (shiftBox) shiftBox.hidden = true;
+  const structBox = document.getElementById('beStructures');
+  if (structures) renderMechanismStructures(structures);
+  else if (structBox) structBox.hidden = true;
   const missilePanel = document.getElementById('beMissilePanel');
   if (missilePanel) missilePanel.hidden = !view;
   const mechPanel = document.getElementById('beMechanics');
@@ -4022,10 +4327,11 @@ function scenePickTargets({ includeTerrain = true } = {}) {
 }
 
 function visibleHits(hits) {
-  // 场景切面开启时，条以上不可见的面也不参与拾取（否则标点会落到看不见的屋顶上）。
+  // 场景切面只对实际参与裁剪的类别生效：保留地形/建筑时，它们上面的点仍然可拾取；
+  // 部署层/标点等不参与裁剪的对象也不受高度限制。
   const limit = cutState.on ? cutState.height : null;
   return hits.filter((hit) => isRenderVisible(hit.object)
-    && (limit === null || hit.point.y <= limit + 0.001));
+    && (limit === null || !cutObjectClipped(hit.object) || hit.point.y <= limit + 0.001));
 }
 
 /* 屏幕点击 → 当前可见表面点（建筑/大事件/地形），无命中返回 null */
@@ -6021,6 +6327,15 @@ function updateLabels() {
     div.style.left = ((p.x * 0.5 + 0.5) * w) + 'px';
     div.style.top = ((-p.y * 0.5 + 0.5) * h) + 'px';
   }
+  for (const { div, pos } of mechanismLabels) {
+    if (!showMechanismLabels) { div.style.display = 'none'; continue; }
+    const p = labelProjection.copy(pos);
+    p.project(camera);
+    if (p.z > 1) { div.style.display = 'none'; continue; }
+    div.style.display = '';
+    div.style.left = ((p.x * 0.5 + 0.5) * w) + 'px';
+    div.style.top = ((-p.y * 0.5 + 0.5) * h) + 'px';
+  }
   for (const { div, pos } of vehicleMarkLabels) {
     const p = labelProjection.copy(pos);
     p.project(camera);
@@ -6132,7 +6447,7 @@ function updateLabels() {
     div.style.top = ((-p.y * 0.5 + 0.5) * h) + 'px';
   }
   /* 场景切面：条以上的文字标签一起隐藏（DOM 标签不经过 WebGL 裁剪面）。 */
-  if (cutState.on) {
+  if (cutState.on && cutState.cutGeometry) {
     const limit = cutState.height;
     const cull = (div, y) => { if (y > limit) div.style.display = 'none'; };
     for (const item of labelNodes) {
@@ -6897,6 +7212,8 @@ async function run() {
   resize();
   controls.update();
   renderer.render(scene, camera);
+  // 切面页处于激活状态时，换图后重新量高度范围并把裁剪材质挂到新场景。
+  if (activeTab === 'cut') cutOpen();
   requestAnimationFrame(() => { controls.update(); renderer.render(scene, camera); });
   // 截图模式：定时补一帧，避免无头浏览器只截到中间帧
   if (earlyParams.get('shot')) setInterval(() => { controls.update(); renderer.render(scene, camera); }, 150);
@@ -7001,6 +7318,8 @@ async function applyModeState({ initial = false, previousMode = null } = {}) {
 
   await loadPhasePlan();
   await loadBigEventData();
+  rebuildMechanismLabels();
+  rebuildOilBlastVolumes();
   await loadCaptureData();
   await loadFlightData();
   await loadVehicleSystem();
@@ -12043,16 +12362,139 @@ try {
 
 /* ===== 场景切面 UI =====
    竖向高度条：拖动手柄或直接输入高度，条以上全部隐藏；关闭时恢复完整场景。 */
-const cutToggle = document.getElementById('cutToggle');
-const cutPanel = document.getElementById('cutPanel');
 const cutTrack = document.getElementById('cutTrack');
 const cutFill = document.getElementById('cutFill');
 const cutHandle = document.getElementById('cutHandle');
 const cutTicks = document.getElementById('cutTicks');
 const cutValueInput = document.getElementById('cutValue');
+const cutGeometryBtn = document.getElementById('cutGeometry');
+const cutKeepTerrainBtn = document.getElementById('cutKeepTerrain');
+const cutKeepBuildingsBtn = document.getElementById('cutKeepBuildings');
+const cutFilterNote = document.getElementById('cutFilterNote');
+const cutFineScale = document.getElementById('cutFineScale');
+const cutFineTrack = document.getElementById('cutFineTrack');
+const cutFineHandle = document.getElementById('cutFineHandle');
+const cutFineFill = document.getElementById('cutFineFill');
+const cutFineCenter = document.getElementById('cutFineCenter');
+const cutFineReadout = document.getElementById('cutFineReadout');
+const CUT_FINE_RANGE = 5;
+let cutFineAnchor = null;
+let cutFineDragging = false;
+
+/* ---- 选择性裁剪：只给地形/建筑材质挂 local clipping；部署层、标点、标签不参与 ---- */
+const cutMeshMaterials = new WeakMap();
+const cutMatClones = new WeakMap();
+
+function cutBuildingRoots() {
+  const roots = [root, ...Object.values(tierGroups), cbdGroup, gasGroup, ...Object.values(eventGroups)];
+  return [...new Set(roots.filter(Boolean))];
+}
+
+function cutOverlayRoots() {
+  // 「切除几何」切的是叠加几何：阶段边界、据点体积、部署/预测/标点、文字标签等。
+  const roots = [
+    ...Object.values(areaGroups), volumes3dGroup, blackZoneGroup, spawnGroup, predGroup,
+    vehicleMarkGroup, vehicleOverlayGroup, textLabelGroup, markGroup, rosterGroup,
+    flightGroup, deviceGroup, ballisticMarkerGroup, fixedWeaponMarkerGroup, escortGroup,
+  ];
+  return [...new Set(roots.filter(Boolean))];
+}
+
+function cutObjectClipped(object) {
+  if (!cutState.on) return false;
+  const buildings = new Set(cutBuildingRoots());
+  const overlays = new Set(cutOverlayRoots());
+  for (let node = object; node; node = node.parent) {
+    if (node === terrain) return !cutState.keepTerrain;
+    if (buildings.has(node)) return !cutState.keepBuildings;
+    if (overlays.has(node)) return cutState.cutGeometry;
+  }
+  return false;
+}
+
+function cutCloneMaterial(material) {
+  let clone = cutMatClones.get(material);
+  if (!clone) {
+    clone = material.clone();
+    clone.clippingPlanes = null;
+    clone.clipShadows = true;
+    // Material.copy 不会复制自定义 shader 钩子；不补的话地形等自定义材质会掉回纯色。
+    if (typeof material.onBeforeCompile === 'function') clone.onBeforeCompile = material.onBeforeCompile;
+    if (typeof material.customProgramCacheKey === 'function') clone.customProgramCacheKey = material.customProgramCacheKey;
+    cutMatClones.set(material, clone);
+  }
+  return clone;
+}
+
+function cutApplyObject(object, clip, cloneMaterial = true) {
+  if (!object) return;
+  object.traverse((node) => {
+    if (!(node.isMesh || node.isLine || node.isPoints || node.isSprite) || !node.material) return;
+    let entry = cutMeshMaterials.get(node);
+    if (!entry) {
+      // 不裁剪且从未挂过裁剪材质时不用克隆，避免默认状态就复制全场景材质。
+      if (!clip) return;
+      const source = node.material;
+      if (!cloneMaterial) {
+        entry = { materials: Array.isArray(source) ? source : [source] };
+      } else {
+        const cloned = Array.isArray(source)
+          ? source.map(cutCloneMaterial)
+          : cutCloneMaterial(source);
+        entry = { materials: Array.isArray(cloned) ? cloned : [cloned] };
+        node.material = cloned;
+      }
+      cutMeshMaterials.set(node, entry);
+    }
+    for (const material of entry.materials) {
+      if (!material) continue;
+      const want = clip ? 1 : 0;
+      const current = material.clippingPlanes ? material.clippingPlanes.length : 0;
+      if (current === want) continue;
+      material.clippingPlanes = clip ? [cutPlane] : null;
+      material.clipShadows = clip;
+      material.needsUpdate = true;
+    }
+  });
+}
+
+function cutSyncFilterUi() {
+  if (cutGeometryBtn) cutGeometryBtn.classList.toggle('on', cutState.cutGeometry);
+  if (cutKeepTerrainBtn) cutKeepTerrainBtn.classList.toggle('on', cutState.keepTerrain);
+  if (cutKeepBuildingsBtn) cutKeepBuildingsBtn.classList.toggle('on', cutState.keepBuildings);
+  if (!cutFilterNote) return;
+  const cut = [];
+  if (!cutState.keepTerrain) cut.push('地形');
+  if (!cutState.keepBuildings) cut.push('建筑');
+  const base = cut.length ? `当前切除：${cut.join('、')}` : '当前：地形/建筑保留';
+  cutFilterNote.textContent = cutState.cutGeometry
+    ? `${base}；边界、体积、标签一起切。`
+    : `${base}；边界、体积、标签不切。`;
+}
+
+function applySceneCut() {
+  // 场景切面本身始终裁地形/建筑；「切除几何」额外裁边界/体积/标签等叠加几何。
+  const active = Boolean(cutState.on);
+  // 地形是自定义 shader 材质且只此一份：直接挂裁剪面，避免 clone 丢失 onBeforeCompile 导致纯色。
+  cutApplyObject(terrain, active && !cutState.keepTerrain, false);
+  const buildingsClip = active && !cutState.keepBuildings;
+  for (const group of cutBuildingRoots()) cutApplyObject(group, buildingsClip);
+  const overlayClip = active && cutState.cutGeometry;
+  for (const group of cutOverlayRoots()) cutApplyObject(group, overlayClip);
+  cutPlane.constant = active ? cutState.height : CUT_OFF_HEIGHT;
+  cutSyncFilterUi();
+  updateLabels();
+}
+
+function cutSetFilter(flag, value) {
+  cutState[flag] = Boolean(value);
+  applySceneCut();
+  updateLabels();
+}
 
 function cutFormatHeight(value) {
-  return (Math.abs(value) < 0.05 ? 0 : value).toFixed(1);
+  const v = Math.abs(value) < 0.005 ? 0 : value;
+  return Number.isInteger(v) ? v.toFixed(1) : v.toFixed(2);
 }
 
 /* 高度范围 = 地形高程 ∪ 当前可见建筑包围盒（含摩天楼，免得高度条够不到楼顶）。 */
@@ -12173,6 +12615,34 @@ function cutRenderTicks() {
   }
 }
 
+function cutFineLimits() {
+  const anchor = Number.isFinite(cutFineAnchor) ? cutFineAnchor : cutState.height;
+  return {
+    anchor,
+    min: Math.max(cutState.min, anchor - CUT_FINE_RANGE),
+    max: Math.min(cutState.max, anchor + CUT_FINE_RANGE),
+  };
+}
+
+function cutFineRender() {
+  if (!cutFineTrack) return;
+  const { anchor, min, max } = cutFineLimits();
+  const span = Math.max(1e-6, max - min);
+  const t = Math.max(0, Math.min(1, (cutState.height - min) / span));
+  const center = Math.max(0, Math.min(1, (anchor - min) / span));
+  cutFineFill.style.height = (t * 100).toFixed(2) + '%';
+  cutFineHandle.style.bottom = (t * 100).toFixed(2) + '%';
+  cutFineCenter.style.top = ((1 - center) * 100).toFixed(2) + '%';
+  const delta = cutState.height - anchor;
+  cutFineReadout.textContent = cutFineDragging
+    ? `${delta >= 0 ? '+' : ''}${delta.toFixed(2)}m`
+    : '±5m';
+  cutFineTrack.setAttribute('aria-valuemin', String(min));
+  cutFineTrack.setAttribute('aria-valuemax', String(max));
+  cutFineTrack.setAttribute('aria-valuenow', cutState.height.toFixed(2));
+  cutFineTrack.setAttribute('aria-valuetext', `${cutState.height.toFixed(2)} 米，微调范围 ${min.toFixed(2)} 到 ${max.toFixed(2)} 米`);
+}
+
 function cutRender() {
   const pct = Math.max(0, Math.min(100, cutNorm(cutState.height) * 100));
   cutFill.style.height = pct.toFixed(2) + '%';
@@ -12182,45 +12652,49 @@ function cutRender() {
   cutTrack.setAttribute('aria-valuemax', String(cutState.max));
   cutTrack.setAttribute('aria-valuenow', cutState.height.toFixed(1));
   cutTrack.setAttribute('aria-valuetext', cutState.height.toFixed(1) + ' 米');
+  cutFineRender();
 }
 
 function cutApplyHeight(value) {
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) { cutRender(); return; }
   cutState.height = Math.max(cutState.min, Math.min(cutState.max, numeric));
+  if (!cutFineDragging) cutFineAnchor = null;
   if (cutState.on) cutPlane.constant = cutState.height;
   cutRender();
+  updateLabels();
 }
 
 function cutOpen() {
-  cutPanel.hidden = false;
-  cutToggle.hidden = true;
-  if (!cutState.on) {
-    const range = cutSceneRange();
-    cutState.min = range.min;
-    cutState.max = range.max;
-    cutValueInput.min = String(range.min);
-    cutValueInput.max = String(range.max);
-    cutState.datum = cutDatumHeight(range);
-    cutSyncDatumNote();
-    // 首次从最高处开始（画面不变，往下拖才开始切）；关掉再打开时沿用上次高度。
-    const preferred = Number.isFinite(cutState.saved) ? cutState.saved : range.max;
-    cutState.height = Math.max(range.min, Math.min(range.max, preferred));
-    cutState.on = true;
-    cutPlane.constant = cutState.height;
-    cutRenderTicks();
-  }
+  const range = cutSceneRange();
+  cutState.min = range.min;
+  cutState.max = range.max;
+  cutValueInput.min = String(range.min);
+  cutValueInput.max = String(range.max);
+  cutState.datum = cutDatumHeight(range);
+  cutSyncDatumNote();
+  // 首次从最高处开始（默认全部保留，不会改变画面）；切走再回来保持当前高度，关闭后沿用上次高度。
+  const preferred = cutState.on && Number.isFinite(cutState.height)
+    ? cutState.height
+    : (Number.isFinite(cutState.saved) ? cutState.saved : range.max);
+  cutState.height = Math.max(range.min, Math.min(range.max, preferred));
+  cutState.on = true;
+  cutFineAnchor = null;
+  cutPlane.constant = cutState.height;
+  applySceneCut();
+  cutRenderTicks();
   cutRender();
   updateLabels();
 }
 
 function cutClose() {
   cutState.on = false;
+  cutState.cutGeometry = false;
   cutState.saved = cutState.height;
   cutPlane.constant = CUT_OFF_HEIGHT;
-  cutPanel.hidden = true;
-  cutToggle.hidden = false;
+  applySceneCut();
   updateLabels();
+  if (activeTab === 'cut') switchTab('map');
 }
 
 function cutScaleLabel() {
@@ -12288,6 +12762,49 @@ cutTrack.addEventListener('keydown', (event) => {
   event.preventDefault();
   cutApplyHeight(next);
 });
+function cutFineFromEvent(event) {
+  const { anchor } = cutFineLimits();
+  const rect = cutFineTrack.getBoundingClientRect();
+  const ratio = 1 - Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(1, rect.height)));
+  return anchor + (ratio * 2 - 1) * CUT_FINE_RANGE;
+}
+
+cutFineTrack.addEventListener('pointerdown', (event) => {
+  if (!cutState.on) return;
+  event.preventDefault();
+  cutFineAnchor = cutState.height;
+  cutFineDragging = true;
+  try { cutFineTrack.setPointerCapture(event.pointerId); } catch (error) { /* 忽略 */ }
+  cutApplyHeight(cutFineFromEvent(event));
+});
+cutFineTrack.addEventListener('pointermove', (event) => {
+  if (!cutFineDragging || !cutState.on) return;
+  cutApplyHeight(cutFineFromEvent(event));
+});
+const endCutFineDrag = (event) => {
+  if (!cutFineDragging) return;
+  cutFineDragging = false;
+  cutFineAnchor = null;
+  try { cutFineTrack.releasePointerCapture(event.pointerId); } catch (error) { /* 忽略 */ }
+  cutFineRender();
+};
+cutFineTrack.addEventListener('pointerup', endCutFineDrag);
+cutFineTrack.addEventListener('pointercancel', endCutFineDrag);
+cutFineTrack.addEventListener('keydown', (event) => {
+  if (!cutState.on) return;
+  const step = event.shiftKey ? 0.1 : 0.01;
+  let next = null;
+  if (event.key === 'ArrowUp' || event.key === 'ArrowRight') next = cutState.height + step;
+  else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') next = cutState.height - step;
+  else if (event.key === 'PageUp') next = cutState.height + 0.25;
+  else if (event.key === 'PageDown') next = cutState.height - 0.25;
+  else if (event.key === 'Home') next = cutState.height + CUT_FINE_RANGE;
+  else if (event.key === 'End') next = cutState.height - CUT_FINE_RANGE;
+  if (next === null) return;
+  event.preventDefault();
+  cutApplyHeight(next);
+});
+
 cutValueInput.addEventListener('change', () => cutApplyHeight(cutValueInput.value));
 cutValueInput.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter') return;
@@ -12295,21 +12812,29 @@ cutValueInput.addEventListener('keydown', (event) => {
   cutApplyHeight(cutValueInput.value);
   cutValueInput.blur();
 });
-cutToggle.addEventListener('click', cutOpen);
 document.getElementById('cutClose').addEventListener('click', cutClose);
 document.getElementById('cutScaleMode').addEventListener('click', () => cutSetScale(!cutState.log));
+cutGeometryBtn?.addEventListener('click', () => cutSetFilter('cutGeometry', !cutState.cutGeometry));
+cutKeepTerrainBtn?.addEventListener('click', () => cutSetFilter('keepTerrain', !cutState.keepTerrain));
+cutKeepBuildingsBtn?.addEventListener('click', () => cutSetFilter('keepBuildings', !cutState.keepBuildings));
 try { cutState.log = loadStored('df_tactical_cut_log', '1') !== '0'; } catch (error) { /* 忽略 */ }
 cutScaleLabel();
+cutSyncFilterUi();
+if (activeTab === 'cut') cutOpen();
 /* 调试/自动化接口（和 window.__bigEvent 同类） */
 window.__sceneCut = {
-  open: cutOpen,
+  open: () => { switchTab('cut'); cutOpen(); },
   close: cutClose,
   setHeight: cutApplyHeight,
   setScale: cutSetScale,
+  setFilter: cutSetFilter,
   state: () => ({
     on: cutState.on, height: cutState.height, min: cutState.min, max: cutState.max,
     constant: cutPlane.constant, planes: renderer.clippingPlanes.length,
     log: cutState.log, datum: cutState.datum,
+    cutGeometry: cutState.cutGeometry, keepTerrain: cutState.keepTerrain,
+    keepBuildings: cutState.keepBuildings,
+    localClipping: renderer.localClippingEnabled,
   }),
 };
 
