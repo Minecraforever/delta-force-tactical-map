@@ -2,7 +2,7 @@
   "schema": 1,
   "editions": {
     "full": {
-      "latest": "2026.11.15.1",
+      "latest": "2026.11.27.1",
       "patches": [
         {
           "from": "2026.11.05.1",
@@ -19,13 +19,26 @@
         },
         {
           "from": "2026.11.12.1",
-          "to": "2026.11.15.1",
+          "to": "2026.11.27.1",
           "assets": [
             {
-              "name": "df-full-2026.11.15.1-part01.zip",
-              "url": "https://raw.githubusercontent.com/Minecraforever/delta-force-tactical-map/main/updates/assets/df-full-2026.11.15.1-part01.zip",
-              "size": 591435,
-              "sha256": "67f745abeebfab5ca5dddba5f42b65d1b04efdece753616df37963a95f296fbe"
+              "name": "df-full-2026.11.12.1-to-2026.11.27.1.zip",
+              "url": "https://raw.githubusercontent.com/Minecraforever/delta-force-tactical-map/main/updates/assets/df-full-2026.11.12.1-to-2026.11.27.1.zip",
+              "size": 895358,
+              "sha256": "38f451855402bd568feb0c0b0b484b99891560540acbb83474740518c33ce938"
+            }
+          ],
+          "delete": []
+        },
+        {
+          "from": "2026.11.15.1",
+          "to": "2026.11.27.1",
+          "assets": [
+            {
+              "name": "df-full-2026.11.15.1-to-2026.11.27.1.zip",
+              "url": "https://raw.githubusercontent.com/Minecraforever/delta-force-tactical-map/main/updates/assets/df-full-2026.11.15.1-to-2026.11.27.1.zip",
+              "size": 895358,
+              "sha256": "12b13938819099e22280976c9fd1120e562011cc5480e60ad7e8cd2f096d3313"
             }
           ],
           "delete": []
