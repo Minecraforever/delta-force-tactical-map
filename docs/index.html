@@ -52,6 +52,9 @@
   #rightRail #mapSelect { width: 100%; }
   #rightRail .row select { flex: 1 1 auto; min-width: 0; }
   #rightRail .row input[type=range] { min-width: 56px; }
+  #scalePresets { display:grid; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+  #scalePresets button { padding:6px 0; min-width:0; font:12px Arial,sans-serif; white-space:nowrap; }
+  #scalePresets button[aria-pressed=true] { background:#174370; border-color:#459aff; color:white; }
   #rightRail #tierButtons { flex-wrap: nowrap; }
   #rightRail #tierButtons button { flex: 1 1 0; padding: 6px 4px; font-size: 12px; white-space: nowrap; }
   #railToggle { position: fixed; right: 0; top: max(50%, calc(var(--mm-size) + 105px));
@@ -191,6 +194,12 @@
   #bigEventSection [hidden] { display: none !important; }
   #bigEventSection .beFacts td:first-child { width: 92px; }
   #bigEventSection .beFacts td:last-child { text-align: left; word-break: break-word; }
+  #bigEventSection .beBlastControls { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  #bigEventSection .beBlastGroup { background: #0e1621; border: 1px solid #1e2d40; border-radius: 6px; padding: 5px 7px; }
+  #bigEventSection .beBlastName { color: #cfe0f5; font-size: 11.5px; margin-bottom: 4px; }
+  #bigEventSection .beBlastButtons { display: flex; gap: 4px; flex-wrap: wrap; }
+  #bigEventSection .beBlastBtn { font-size: 11px; padding: 2px 7px; border-radius: 5px; }
+  #bigEventSection .beBlastBtn.on { color: #101820; background: #ffb05a; border-color: #ffd18e; }
   .stepBtn { background: #192536; color: #cfe0f5; border: 1px solid var(--line); border-radius: 5px;
     width: 22px; height: 22px; padding: 0; font-size: 14px; line-height: 1;
     flex: 0 0 22px; }
@@ -417,7 +426,7 @@
   #cutPanel .cutNote { color: #8ea3bd; font-size: 10.5px; text-align: center; line-height: 1.5; }
   #cutPanel .cutDatumNote { color: #7fd4ff; font-size: 10px; text-align: center; line-height: 1.4; }
   #cutPanel .cutDatumNote[hidden] { display: none !important; }
-  /* 场景切面：已迁移到主功能栏「03 场景切面」，面板内不再用浮层。 */
+/* 场景切面：已迁移到主功能栏「03 场景切面」，面板内不再用浮层。 */
   #paneCut #cutPanel { width: auto; padding: 0; border: 0; border-radius: 0;
     background: none; box-shadow: none; backdrop-filter: none; }
   #paneCut #cutScale { height: min(46vh, 390px); }
@@ -531,6 +540,8 @@
     <tr><td>渲染器</td><td id="g-renderer">检测中…</td></tr>
     <tr><td>判定</td><td id="g-tier">–</td></tr>
     <tr><td>渲染分辨率</td><td id="g-res">–</td></tr>
+    <tr id="skyRangeRow" hidden><td>地图范围</td><td id="skyRangeValue"></td></tr>
+    <tr id="geometryWorkerRow" hidden><td>高精度模型加载</td><td id="geometryWorkerStats"></td></tr>
     <tr><td>Draw call / 三角面</td><td id="g-perf">–</td></tr>
     <tr><td>帧率</td><td id="g-fps">–</td></tr>
   </table>
@@ -904,22 +915,14 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
       <div class="note" id="beSectorSummary"></div>
       <div class="beSectionTitle">阶段与变更时间</div>
       <table class="beTable beFacts" id="beSectorTable"></table>
-      <div class="beSimRow">
-        <span class="beSimLabel">预览</span>
-        <select id="beSectorStage" style="flex:1"></select>
-        <button id="beSectorPlay" type="button">播放变更</button>
-      </div>
-      <div class="beBarWrap">
-        <div class="beBar"><div id="beSectorFill" class="beBarFill" style="width:0%"></div></div>
-        <div class="beBarText"><span id="beSectorTime"></span><span id="beSectorStatus"></span></div>
-      </div>
     </div>
     <div id="beStructures" hidden>
       <div class="beSectionTitle">机制结构</div>
       <table class="beTable beFacts" id="beStructureTable"></table>
       <div class="buttons" style="margin-top:6px">
-        <button id="tOilBlast" title="默认隐藏；打开后在地图上显示油罐爆炸伤害范围">爆炸范围</button>
+        <button id="tMechLabels" title="默认隐藏；打开后在地图上只显示机制结构名称">参数标签</button>
       </div>
+      <div id="beBlastControls" class="beBlastControls"></div>
     </div>
     </div>
   </section>
@@ -1077,6 +1080,7 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
       <div id="stageButtons"></div>
     </div>
     <div id="stageButtonsUnreleased"></div>
+    <span id="skyStatus" role="status" hidden></span>
   </div>
   <div id="markFloat" class="commander-only">
     <span id="markFloatLabel">标记：关闭</span>
@@ -1164,15 +1168,33 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
       <button id="tierLow" class="on">低精度</button>
       <button id="tierHigh" title="选择当前地图的本地高精度 MFPK；文件不会上传">高精度 · 导入包</button>
     </div>
-    <h2>机制结构</h2>
-    <div class="buttons">
-      <button id="tMechLabels" title="默认隐藏；打开后在地图上显示有爆炸/生命参数的机制结构标签">参数标签</button>
+    <div class="row">
+      <label id="scaleLabel">渲染倍率</label>
+      <div id="scalePresets" role="group" aria-labelledby="scaleLabel">
+        <button type="button" data-scale="100">100%</button>
+        <button type="button" data-scale="150">150%</button>
+        <button type="button" data-scale="200">200%</button>
+      </div>
+    </div>
+    <div class="row">
+      <label for="fsr1" style="flex:auto"><input type="checkbox" id="fsr1"> FSR 超分辨率</label>
+      <span id="fsrStatus"></span>
+    </div>
+    <div class="row">
+      <label for="fpsCap">最高帧率</label>
+      <select id="fpsCap">
+        <option value="0">不限</option>
+        <option value="30">30</option>
+        <option value="60">60</option>
+        <option value="120">120</option>
+        <option value="144">144</option>
+      </select>
     </div>
     <h2>天空</h2>
     <div class="row">
       <label>天空</label>
       <select id="skyPreset" style="flex:1">
-        <option value="black">纯黑 · 默认</option>
+        <option value="game" selected>游戏内光照 · 地图推荐</option>
         <option value="sunny">晴朗午后 · Sunny</option>
         <option value="evening">黄昏 · Evening</option>
         <option value="overcast">阴天 · Overcast</option>
@@ -1182,7 +1204,22 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
         <option value="sunshower">雨后 · Sunshower</option>
         <option value="twilight">暮色 · CivilTwilight</option>
         <option value="night">夜色 · Night</option>
+        <option value="black">纯黑 · 备选</option>
       </select>
+    </div>
+    <div class="row">
+      <label>画风</label>
+      <select id="imageStyle" style="flex:1">
+        <option value="none">无画风</option>
+        <option value="realistic" selected>写实 · Realistic</option>
+        <option value="soft">柔和 · Soft</option>
+        <option value="film">电影 · Film</option>
+        <option value="colorful">鲜艳 · Colorful</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="gameLut">游戏滤镜</label>
+      <input type="checkbox" id="gameLut">
     </div>
     <h2>图层</h2>
     <div class="buttons">
@@ -1201,22 +1238,6 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
         <button data-mm="large">大</button>
       </div>
       <div class="row"><label>范围</label><input type="range" id="mmRange" min="50" max="500" step="10" data-fine="5" value="150" /><span id="mmRangeV">150</span></div>
-    </div>
-    <h2>渲染与帧率</h2>
-    <div class="row">
-      <label>渲染倍率</label>
-      <input type="range" id="renderScale" min="50" max="200" step="25" data-fine="5" value="100" />
-      <span id="renderScaleVal">100%</span>
-    </div>
-    <div class="row">
-      <label>最高帧率</label>
-      <select id="fpsCap">
-        <option value="0">不限</option>
-        <option value="30">30</option>
-        <option value="60">60</option>
-        <option value="120">120</option>
-        <option value="144">144</option>
-      </select>
     </div>
   </div>
 </aside>
@@ -1254,7 +1275,7 @@ const MAP = requestedMap
   ? (mapCodes.find(code => code.toLowerCase() === requestedMap.toLowerCase()) || '')
   : '';
 let MAP_ROOT = MAP ? './map/' + MAP + '/' : '';
-const MAP_ASSET_VERSION = '20261126_1';
+const MAP_ASSET_VERSION = MAP === 'Collapse' ? '20261217_quake2' : MAP === 'Skyline' ? '20261217_lowAABB1' : MAP === 'Colosseum' ? '20261217_far2' : ['Crest','Fault','NavalBattle'].includes(MAP) ? '20261217_outer08' : '20261217_iqr_all1';
 function versionedMapUrl(url) {
   if (!url) return url;
   return url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(MAP_ASSET_VERSION);
@@ -1370,6 +1391,11 @@ try {
   const savedSky = loadStored('df_tactical_sky', '');
   if (savedSky && [...skySelect.options].some((option) => option.value === savedSky)) {
     skySelect.value = savedSky;
+  }
+  // 链接参数优先（不写入本地偏好），方便复现/对比截图。
+  const urlSky = PAGE_PARAMS.get('sky');
+  if (urlSky && [...skySelect.options].some((option) => option.value === urlSky)) {
+    skySelect.value = urlSky;
   }
 } catch (error) { /* 忽略 */ }
 for (const button of document.querySelectorAll('#modeSwitch button')) {
@@ -1821,13 +1847,23 @@ function clampNumber(value, lo, hi) {
   return Math.min(hi, Math.max(lo, Number.isFinite(number) ? number : lo));
 }
 /* 渲染倍率 / 最高帧率沿用上次选择；没有记录时用显卡档默认值。 */
-let renderScale = clampNumber(loadStored('df_tactical_render_scale', '1'), 0.5, 2);  // 渲染倍率（0.5–2.0）
+// 新键只存最终倍率，避免重复折算。
+const scaleKey = 'df_tactical_render_scale_v2';
+const savedScale = loadStored(scaleKey);
+let renderScale = clampNumber(savedScale || '1', 0.75, 2);
+if (!savedScale) {
+  const oldScale = clampNumber(loadStored('df_tactical_render_scale', '1'), 0.5, 2);
+  renderScale = oldScale * (loadStored('df_tactical_performance_mode') === '1' ? 0.75 : 1);
+}
+renderScale = Math.max(1, Math.round(renderScale * 2) / 2);
+if (Number(savedScale) !== renderScale) saveStored(scaleKey,renderScale);
+const fsrToggle = document.getElementById('fsr1');
+fsrToggle.checked = loadStored('df_fsr1') === '1' && rendererSupported();
+function rendererSupported(){ return typeof WebGL2RenderingContext !== 'undefined'; }
+function fsrActive(){ return fsrToggle.checked && !fsrToggle.disabled; }
+function fsrOutputScale(){ return renderScale*1.5; }
 let fpsCap = profile.fpsCap;  // 最高帧率
 try {
-  const scaleSlider = document.getElementById('renderScale');
-  const scalePercent = Math.round(renderScale * 100);
-  scaleSlider.value = String(scalePercent);
-  document.getElementById('renderScaleVal').textContent = `${scalePercent}%`;
   const fpsSelect = document.getElementById('fpsCap');
   const savedFps = loadStored('df_tactical_fps_cap', '');
   if (savedFps !== '' && [...fpsSelect.options].some((option) => Number(option.value) === Number(savedFps))) {
@@ -1872,10 +1908,15 @@ try {
 } catch (e) { /* 忽略 */ }
 
 const scene = new THREE.Scene();
+scene.matrixAutoUpdate = false; // fixed world origin; dynamic children still update
 scene.background = new THREE.Color(0x1b2634);
 scene.fog = new THREE.Fog(0x1b2634, 2600, 7000);
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 20000);
+/* 战术覆盖物单独一层：滤镜开启时先渲染场景到 HDR，再做 post，最后把这一层
+   画在 post 之上，避免半透明网点/阶段区域被线性混合和 LMT 压白。 */
+const OVERLAY_LAYER = 1;
+camera.layers.enable(OVERLAY_LAYER);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
@@ -1906,6 +1947,11 @@ scene.add(sun);
 const fill = new THREE.DirectionalLight(0x9dc0ff, 0.55);
 fill.position.set(-900, 700, -1100);
 scene.add(fill);
+// Keep the light counts identical across the map and unlit overlay passes.
+// Otherwise WebGLLights increments its version twice a frame, invalidating
+// the program fast path for every lit map material on the next frame.
+for (const light of [hemiLight, sun, fill]) light.layers.enable(OVERLAY_LAYER);
+
 
 const root = new THREE.Group();   // 建筑
 scene.add(root);
@@ -1918,8 +1964,6 @@ let suppressMarkClick = false;
 const MARK_COLORS = { A: 0xff5252, B: 0x4db6ff, C: 0xffd54f, D: 0x69f0ae, E: 0xce93ff };
 const markPoints = { A: [], B: [], C: [], D: [], E: [] };
 const markLabels = [];
-const mechanismLabels = [];
-let showMechanismLabels = false;
 let markGroup = new THREE.Group();
 scene.add(markGroup);
 
@@ -2019,6 +2063,7 @@ function findBuildingHit(from, to) {
 
 let grid = null;
 let terrain = null;
+let terrainCutCap = null;
 let seaMesh = null;
 let updateSeaLevelForStage = () => {};
 let sky = null;
@@ -2040,6 +2085,9 @@ const SKY_PRESETS = {
     sun: 0xfff2d7, sunIntensity: 2.25, fill: 0xb7d4ff, fillIntensity: .45,
     fogNear: 3200, fogFar: 9000, exposure: 1.04,
   },
+  /* 实机光照（按地图）不写死在这里：从 web/data/game_look.json 读取
+     <Map>_TODLight.umap 的 DirectionalLight / SkyLight / SkyAtmosphere / HeightFog 值，
+     见下方 gameLightPreset()。 */
   evening: {
     label: '黄昏 · Cycle_TOD/Evening', top: 0x1b2947, bottom: 0xd67a55, fog: 0x76595d,
     background: 0x9f685c, hemiSky: 0x728cb2, hemiGround: 0x403739, hemiIntensity: 1.25,
@@ -2089,11 +2137,41 @@ const SKY_PRESETS = {
     fogNear: 1800, fogFar: 5900, exposure: .96,
   },
 };
+/* 实机光照：从 web/data/game_look.json 读取当前地图的 TODLight 数据。
+   数据由 _dev_tools/build_game_look_data.py 从 <Map>_TODLight.umap 生成。 */
+let GAME_LIGHT_DATA = null;
+function gameLookInfo() {
+  const maps = GAME_LIGHT_DATA?.maps;
+  return maps?.[MAP] ?? (MAP === 'NavalBattle' ? maps?.Navalbattle : null);
+}
+function gameLightPreset() {
+  const info = gameLookInfo();
+  if (!info) return SKY_PRESETS.black;
+  const toHex = (value) => (typeof value === 'string' ? parseInt(value.replace('#', ''), 16) : value);
+  return {
+    label: `实机光照 · ${MAP}`,
+    top: toHex(info.sky.top), bottom: toHex(info.sky.bottom),
+    fog: toHex(info.fog.color), background: toHex(info.sky.background),
+    hemiSky: toHex(info.sky.hemiSky), hemiGround: toHex(info.sky.hemiGround),
+    hemiIntensity: info.sky.hemiIntensity,
+    sun: toHex(info.sun.color), sunIntensity: info.sun.intensity,
+    fill: toHex(info.sky.top), fillIntensity: .3,
+    fogNear: info.fog.near, fogFar: info.fog.far,
+    exposure: 0.95,
+    sunDir: info.sun.dir,
+  };
+}
 function applySkyPreset(name) {
-  const preset = SKY_PRESETS[name] || SKY_PRESETS.black;
+  const preset = name === 'game' ? gameLightPreset() : (SKY_PRESETS[name] || SKY_PRESETS.black);
   if (sky && sky.material && sky.material.uniforms) {
     sky.material.uniforms.top.value.setHex(preset.top);
-    sky.material.uniforms.bottom.value.setHex(preset.bottom);
+    const horizon=sky.material.uniforms.bottom.value.setHex(preset.bottom);
+    // The exported lower gradient is derived from fog. Blend daytime sky
+    // light into the horizon without lifting the buildings, fog or night presets.
+    if (name==='game' && gameLookInfo()) {
+      const daylight=THREE.MathUtils.smoothstep(preset.sunDir?.[1] ?? 0,0,.55);
+      horizon.lerp(new THREE.Color(preset.hemiSky),.42*daylight);
+    }
   }
   if (scene.background) scene.background.setHex(preset.background);
   if (scene.fog) {
@@ -2109,6 +2187,706 @@ function applySkyPreset(name) {
   fill.color.setHex(preset.fill);
   fill.intensity = preset.fillIntensity;
   renderer.toneMappingExposure = preset.exposure;
+  if (Array.isArray(preset.sunDir) && preset.sunDir.length === 3) {
+    sun.position.set(preset.sunDir[0], preset.sunDir[1], preset.sunDir[2]).multiplyScalar(3000);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 游戏观感（可逆实验）：实机 LMT 3D LUT，默认关闭
+ * 数据来源：<Map>_TODLight.umap 的 PostProcessVolume_forvideo（LMT_LUT）。
+ * 远景优先清晰：不做暗角/色散/颗粒；LUT 先恢复黑白场，避免压白造成朦胧。
+ * ?look=1 启用。每图使用对应 LMT，并按其颜色偏移限制混合比例。
+ * ------------------------------------------------------------------ */
+const GAME_LOOK = {
+  enabled: false, ready: false, loading: false,
+  lut: null, lutFile: '', size: 65,
+  strength: 0.25,
+  style: 'realistic',
+  lutBlack: 0.02, lutWhite: 0.72,
+  vignette: 0, fringe: 0, grain: 0,
+  rt: null, scene: null, camera: null, material: null,
+  bufferSize: new THREE.Vector2(),
+};
+/* 4 个画风预设的数值来自 Maps/<Map>/ClientConfig/PostProcessLevel.umap：
+   Soft: Gamma 1.2 / Gain 0.9；Film: Sat 0.9 / Gamma 0.95 / GainShadows(0.3656,0.8112,1)；
+   Colorful: Sat 1.35；Realistic: 无覆盖。 */
+const IMAGE_STYLES = {
+  none: { saturation: 1, gamma: 1, gain: [1, 1, 1], gainShadows: [1, 1, 1] },
+  realistic: { saturation: 1.0, gamma: 1.0, gain: [1, 1, 1], gainShadows: [1, 1, 1] },
+  soft: { saturation: 1.0, gamma: 1.2, gain: [0.9, 0.9, 0.9], gainShadows: [1, 1, 1] },
+  film: { saturation: 0.9, gamma: 0.95, gain: [1, 1, 1], gainShadows: [0.365584, 0.811213, 1.0] },
+  colorful: { saturation: 1.35, gamma: 1.0, gain: [1, 1, 1], gainShadows: [1, 1, 1] },
+};
+const GAME_LOOK_VERT = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }`;
+const GAME_LOOK_FRAG = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform sampler2D tDiffuse;
+  uniform sampler2D tMapDepth;
+  uniform highp sampler3D tLut;
+  uniform bool uApplyStyle;
+  uniform float uLutSize;
+  uniform float uLutStrength;
+  uniform float uExposure;
+  uniform float uSaturation;
+  uniform float uGamma;
+  uniform vec3 uGain;
+  uniform vec3 uGainShadows;
+
+  vec3 linearToSrgb(vec3 c) {
+    c = max(c, vec3(0.0));
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+  }
+  vec3 rrtAndOdtFit(vec3 v) {
+    vec3 a = v * (v + 0.0245786) - 0.000090537;
+    vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
+    return a / b;
+  }
+  vec3 acesFilmic(vec3 color, float exposure) {
+    const mat3 acesInputMat = mat3(
+      vec3(0.59719, 0.07600, 0.02840),
+      vec3(0.35458, 0.90834, 0.13383),
+      vec3(0.04823, 0.01566, 0.83777));
+    const mat3 acesOutputMat = mat3(
+      vec3( 1.60475, -0.10208, -0.00327),
+      vec3(-0.53108,  1.10813, -0.07276),
+      vec3(-0.07367, -0.00605,  1.07602));
+    color *= exposure / 0.6;
+    color = acesInputMat * color;
+    color = rrtAndOdtFit(color);
+    color = acesOutputMat * color;
+    return clamp(color, 0.0, 1.0);
+  }
+  vec3 lutLookup(vec3 c) {
+    // Texel centers match the original flattened LUT's RGB lattice.
+    return texture(tLut, (clamp(c, 0.0, 1.0) * (uLutSize - 1.0) + 0.5) / uLutSize).rgb;
+  }
+  void main() {
+    vec2 uv = vUv;
+    // Preserve logarithmic or linear depth for the subsequent overlay pass.
+    gl_FragDepth = texture2D(tMapDepth, uv).x;
+    vec3 col = texture2D(tDiffuse, uv).rgb;
+    col = acesFilmic(col, uExposure);
+    col = linearToSrgb(col);
+    vec3 W = vec3(0.2126, 0.7152, 0.0722);
+    if (uLutStrength > 0.0) {
+      vec3 graded = lutLookup(col);
+      // 只取 LMT 的色彩倾向、保留原图亮度：避免 LMT 压白/抬黑把远景拉灰。
+      float lumCol = max(dot(col, W), 1e-4);
+      float lumGraded = max(dot(graded, W), 1e-4);
+      vec3 tinted = clamp(graded * (lumCol / lumGraded), 0.0, 1.0);
+      float highlight = smoothstep(0.78, 1.0, lumCol);
+      col = mix(col, tinted, uLutStrength * (1.0 - highlight * 0.5));
+    }
+    if (uApplyStyle) {
+      // 画风预设：饱和 → Gamma → Gain → 阴影 Gain（近似 UE ColorGrading 的叠加顺序）。
+      float luma = dot(col, W);
+      col = mix(vec3(luma), col, uSaturation);
+      col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / max(uGamma, 0.05)));
+      col *= uGain;
+      float shadow = 1.0 - smoothstep(0.02, 0.28, dot(col, W));
+      col = mix(col, col * uGainShadows, shadow);
+    }
+    gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  }`;
+
+function initGameLook() {
+  if (GAME_LOOK.material || GAME_LOOK.loading) return;
+  GAME_LOOK.loading = true;
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      tDiffuse: { value: null },
+      tMapDepth: { value: null },
+      tLut: { value: null },
+      uApplyStyle: { value: false },
+      uLutSize: { value: GAME_LOOK.size },
+      uLutStrength: { value: GAME_LOOK.strength },
+      uExposure: { value: 1.0 },
+      uLutBlack: { value: GAME_LOOK.lutBlack },
+      uLutWhite: { value: GAME_LOOK.lutWhite },
+      uSaturation: { value: 1.0 },
+      uGamma: { value: 1.0 },
+      uGain: { value: new THREE.Vector3(1, 1, 1) },
+      uGainShadows: { value: new THREE.Vector3(1, 1, 1) },
+    },
+    vertexShader: GAME_LOOK_VERT,
+    fragmentShader: GAME_LOOK_FRAG,
+    depthTest: true,
+    depthFunc: THREE.AlwaysDepth,
+    depthWrite: true,
+    toneMapped: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  quad.frustumCulled = false;
+  const postScene = new THREE.Scene();
+  postScene.add(quad);
+  GAME_LOOK.material = material;
+  GAME_LOOK.scene = postScene;
+  GAME_LOOK.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  fetch('./data/game_look.json?v=20261207')
+    .then((response) => response.json())
+    .then((data) => {
+      GAME_LIGHT_DATA = data;
+      const skySelect = document.getElementById('skyPreset');
+      if (skySelect && skySelect.value === 'game') applySkyPreset('game');
+      loadGameLookLut();
+    })
+    .catch((error) => {
+      console.warn('[game-look] game_look.json 加载失败', error);
+      loadGameLookLut();
+    });
+}
+
+// Board-specific weights, not game settings. On a 17³ grid, match the
+// shader's luminance-preserving tint and limit the 90th percentile RGB
+// shift to ~0.065, keeping the blend between 18% and 42%.
+function recommendedLookStrength(bytes,n) {
+  const shifts=[];
+  for(let z=0;z<=16;z++) for(let y=0;y<=16;y++) for(let x=0;x<=16;x++) {
+    const r=x/16,g=y/16,b=z/16;
+    const off=4*(Math.round(b*(n-1))*n*n+Math.round(g*(n-1))*n+Math.round(r*(n-1)));
+    const k=(.2126*r+.7152*g+.0722*b)/Math.max(.0255,.2126*bytes[off]+.7152*bytes[off+1]+.0722*bytes[off+2]);
+    shifts.push(Math.max(Math.abs(r-Math.min(1,k*bytes[off])),
+      Math.abs(g-Math.min(1,k*bytes[off+1])),Math.abs(b-Math.min(1,k*bytes[off+2]))));
+  }
+  shifts.sort((a,b)=>a-b);
+  return Math.max(.18,Math.min(.42,.065/Math.max(.001,shifts[Math.floor(.9*shifts.length)])));
+}
+function loadGameLookLut() {
+  const info = gameLookInfo();
+  // 远景观察优先清晰度：暗角/色散/颗粒全部关掉，避免把模糊和噪点放大。
+  GAME_LOOK.vignette = 0;
+  GAME_LOOK.fringe = 0;
+  GAME_LOOK.grain = 0;
+  GAME_LOOK.lutBlack = Number.isFinite(info?.post?.lutBlack) ? info.post.lutBlack : 0.02;
+  GAME_LOOK.lutWhite = Number.isFinite(info?.post?.lutWhite) ? info.post.lutWhite : 0.72;
+  const file = (info && info.lut) || (MAP === 'Iceland' ? 'LMTIceland_Cube.png' : '');
+  if (!file || file === GAME_LOOK.lutFile) return;
+  GAME_LOOK.lutFile = file;
+  GAME_LOOK.ready = false;
+  GAME_LOOK.loading = true;
+  new THREE.TextureLoader().load(
+    './data/lut/' + file + '?v=20261207',
+    (texture) => {
+      // Original image rows are stacked blue slices, green within a slice.
+      const image = texture.image, size = image.width;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const bytes = ctx.getImageData(0, 0, size, image.height).data;
+      GAME_LOOK.strength=recommendedLookStrength(bytes,size);
+      const lut = new THREE.Data3DTexture(new Uint8Array(bytes.buffer), size, size, size);
+      lut.minFilter = lut.magFilter = THREE.LinearFilter;
+      lut.needsUpdate = true;
+      texture.dispose();
+      GAME_LOOK.lut?.dispose();
+      GAME_LOOK.lut = lut;
+      GAME_LOOK.size = size;
+      GAME_LOOK.material.uniforms.tLut.value = lut;
+      GAME_LOOK.material.uniforms.uLutSize.value = GAME_LOOK.size;
+      GAME_LOOK.ready = true;
+      GAME_LOOK.loading = false;
+      syncGameLookToneMapping();
+    },
+    undefined,
+    () => {
+      GAME_LOOK.loading = false;
+      console.warn('[game-look] LMT LUT 加载失败', file);
+    },
+  );
+}
+
+function ensureGameLookTarget() {
+  renderer.getDrawingBufferSize(GAME_LOOK.bufferSize);
+  if (fsrActive()) GAME_LOOK.bufferSize.set(fsr.input.image.width,fsr.input.image.height);
+  const w = Math.max(1, Math.floor(GAME_LOOK.bufferSize.x));
+  const h = Math.max(1, Math.floor(GAME_LOOK.bufferSize.y));
+  if (GAME_LOOK.rt && GAME_LOOK.rt.width === w && GAME_LOOK.rt.height === h) return;
+  if (GAME_LOOK.rt) GAME_LOOK.rt.dispose();
+  GAME_LOOK.rt = new THREE.WebGLRenderTarget(w, h, {
+    depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType),
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    depthBuffer: true,
+    stencilBuffer: false,
+  });
+}
+
+let overlayTagAt = 0;
+function tagOverlayLayers(force = false) {
+  const now = performance.now();
+  if (!force && now - overlayTagAt < 1500) return;
+  overlayTagAt = now;
+  scene.traverse((obj) => {
+    if (!obj.isMesh && !obj.isLine && !obj.isPoints && !obj.isSprite) return;
+    if (obj === seaMesh) {
+      obj.layers.set(0);
+      return;
+    }
+    // 天空穹顶在线性空间插值，并在输出时转为 sRGB；放进 post 会被 ACES/LMT 再处理一次，
+    // 导致同一「真实光照」预设开滤镜后天空明显变色。这里让它跟战术层一起画在 post 之后。
+    if (obj === sky) {
+      obj.layers.set(OVERLAY_LAYER);
+      obj.renderOrder = -1000;
+      return;
+    }
+    let overlay = false;
+    if (obj.isSprite || obj.isLine || obj.isPoints) {
+      overlay = true;
+    } else if (obj.isMesh) {
+      const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+      overlay = mats.length > 0 && mats.every((mat) => mat && mat.isMeshBasicMaterial);
+    }
+    obj.layers.set(overlay ? OVERLAY_LAYER : 0);
+  });
+}
+
+function styleActive() {
+  return GAME_LOOK.style !== 'none' && GAME_LOOK.style !== 'realistic';
+}
+function gameLookActive() {
+  return (GAME_LOOK.enabled && GAME_LOOK.strength > 0) || styleActive();
+}
+
+function syncGameLookToneMapping() {
+  renderer.toneMapping = gameLookActive() && GAME_LOOK.ready
+    ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+}
+
+function setImageStyle(name, persist = true) {
+  const key = IMAGE_STYLES[name] ? name : 'realistic';
+  GAME_LOOK.style = key;
+  const style = IMAGE_STYLES[key];
+  const uniforms = GAME_LOOK.material && GAME_LOOK.material.uniforms;
+  if (uniforms) {
+    uniforms.uSaturation.value = style.saturation;
+    uniforms.uGamma.value = style.gamma;
+    uniforms.uGain.value.set(style.gain[0], style.gain[1], style.gain[2]);
+    uniforms.uGainShadows.value.set(style.gainShadows[0], style.gainShadows[1], style.gainShadows[2]);
+  }
+  const select = document.getElementById('imageStyle');
+  if (select && select.value !== key) select.value = key;
+  syncGameLookToneMapping();
+  if (gameLookActive()) tagOverlayLayers(true);
+  if (persist) saveStored('df_tactical_image_style', key);
+}
+
+// Keep all source transforms available to picking/cutting outside the draw.
+const skyInstanceCull = MAP === 'Skyline' && earlyParams.get('instanceCull') === '1';
+const skylineBatches = new WeakMap();
+const skylineFrustum = new THREE.Frustum(), skyProjection = new THREE.Matrix4();
+const skySphere = new THREE.Sphere(), skyTransform = new THREE.Matrix4();
+// Scope sharing to one package. Texture switches, clipping and unloading
+// in another tier or event must never mutate this group's materials.
+function shareMapMaterials(group) {
+  if (earlyParams.get('shareMaterials') === '0') return;
+  const bySource = new Map();
+  const stats = {eligible:0, shared:0};
+  group.traverse(mesh => {
+    const m = mesh.material;
+    if (!mesh.isMesh || !m || m.type !== 'MeshStandardMaterial' || m.transparent || !m.depthWrite ||
+        m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ||
+        m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey) return;
+    const t = m.map;
+    if (!t?.source || t.mipmaps.length || t.isVideoTexture || m.clippingPlanes) return;
+    if (Object.values(m).some(value => value !== t && value?.isTexture)) return;
+    // The low tier keeps a reference to its original texture in userData.
+    // Don't serialize that reference (it can encode an entire image).
+    const userData = m.userData.map === t ? {...m.userData, map:null} : m.userData;
+    const fields = {...m, name:null, uuid:null, _listeners:null, userData,
+      map:{...t, source:null, uuid:null, name:null, _listeners:null}};
+    let pool = bySource.get(t.source);
+    if (!pool) bySource.set(t.source, pool = new Map());
+    const key = JSON.stringify(fields);
+    const shared = pool.get(key);
+    stats.eligible++;
+    if (!shared) pool.set(key,m);
+    else if (shared !== m) {
+      mesh.material = shared;
+      stats.shared++;
+    }
+  });
+  group.userData.materialSharing = stats;
+}
+
+function prepareSkylineBatch(mesh) {
+  const n = mesh.count, geo = mesh.geometry;
+  if (n < 3 || n * (geo.index?.count || geo.attributes.position.count) < 3000 || mesh.instanceColor) return;
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  const spheres = new Float32Array(n*4);
+  for (let i=0;i<n;i++) {
+    mesh.getMatrixAt(i, skyTransform);
+    skySphere.copy(geo.boundingSphere).applyMatrix4(skyTransform);
+    skySphere.center.toArray(spheres,i*4);
+    spheres[i*4+3]=skySphere.radius+0.1;
+  }
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const group=mesh.parent;
+  if (!skylineBatches.has(group)) skylineBatches.set(group,[]);
+  skylineBatches.get(group).push({mesh,n,spheres,source:mesh.instanceMatrix.array,
+    packed:new Float32Array(n*16),ids:new Int32Array(n).fill(-1),used:-1});
+}
+// Only the render pass sees the compact list. Picking, cutting, events and
+// persistence continue to use the original InstancedMesh objects and IDs.
+const mapDrawPlans = new WeakMap();
+const allowMapBatch = earlyParams.get('batch') !== '0';
+function buildMapDrawPlan(group) {
+  if (!allowMapBatch || !renderer.capabilities.isWebGL2 ||
+      !renderer.extensions.has('WEBGL_multi_draw') || !THREE.BatchedMesh) return;
+  const candidates = new Map(), matrix = new THREE.Matrix4();
+  for (const mesh of group.children) {
+    const m=mesh.material, geo=mesh.geometry, a=geo?.attributes;
+    if (!mesh.isInstancedMesh || mesh.instanceColor || mesh.count>8 || !mesh.count ||
+        !m?.isMeshStandardMaterial || m.transparent || !m.depthWrite || !geo.index ||
+        geo.drawRange.start || geo.drawRange.count<geo.index.count ||
+        !a.position || !a.normal || !a.uv || Object.keys(a).length!==3 ||
+        Object.values(a).some(x=>x.normalized || !(x.array instanceof Float32Array))) continue;
+    let list=candidates.get(m);
+    if (!list) candidates.set(m,list=[]);
+    const bytes=mesh.count*(34*a.position.count+4*geo.index.count+64);
+    list.push({mesh,bytes});
+  }
+  const plan={draw:[],batches:[],packed:new Set(),bytes:0};
+  const limit=112*1024*1024;
+  // Buy the first three meshes as a unit. Further draws cost only the
+  // extra geometry; a large outlier must not consume a whole map's budget.
+  const lists=[], options=[];
+  for (const list of candidates.values()) {
+    if (list.length<3) continue;
+    list.sort((a,b)=>a.bytes-b.bytes);
+    const selected=[];
+    lists.push(selected);
+    const bytes=list[0].bytes+list[1].bytes+list[2].bytes;
+    options.push({selected,items:list.slice(0,3),bytes,cost:bytes/2});
+    for (const item of list.slice(3)) {
+      options.push({selected,items:[item],bytes:item.bytes,cost:Math.max(item.bytes,bytes/2)});
+    }
+  }
+  options.sort((a,b)=>a.cost-b.cost);
+  let remaining=limit;
+  for (const {selected,items,bytes} of options) {
+    if (bytes>remaining || (!selected.length && items.length===1)) continue;
+    selected.push(...items);
+    remaining-=bytes;
+  }
+  try {
+    for (const list of lists) {
+      let vertices=0,indices=0,count=0,bytes=0;
+      const members=[];
+      for (const item of list) {
+        const mesh=item.mesh;
+        members.push(mesh);
+        vertices+=mesh.geometry.attributes.position.count*mesh.count;
+        indices+=mesh.geometry.index.count*mesh.count;
+        count+=mesh.count;
+        bytes+=item.bytes;
+      }
+      if (members.length<3) continue;
+      const batch=new THREE.BatchedMesh(count,vertices,indices,members[0].material);
+      plan.batches.push({batch,members});
+      batch.sortObjects=false;
+      if (MAP==='Skyline') batch.perObjectFrustumCulled=skyInstanceCull;
+      batch.matrixAutoUpdate=false;
+      batch.parent=group;
+
+      for (const mesh of members) {
+        let geo=mesh.geometry;
+        // The bundled Three revision infers attribute constructors from the
+        // first geometry. Its destination must not be interleaved.
+        if (Object.values(geo.attributes).some(a=>a.isInterleavedBufferAttribute)) {
+          const plain=new THREE.BufferGeometry();
+          plain.setIndex(geo.index);
+          for (const [name,attr] of Object.entries(geo.attributes)) {
+            const out=new THREE.BufferAttribute(new Float32Array(attr.count*attr.itemSize),attr.itemSize);
+            const stride=attr.data?.stride ?? attr.itemSize;
+            const start=attr.offset ?? 0;
+            for(let i=0;i<attr.count;i++) for(let j=0;j<attr.itemSize;j++)
+              out.array[i*attr.itemSize+j]=attr.array[i*stride+start+j];
+            plain.setAttribute(name,out);
+          }
+          geo=plain;
+        }
+        for(let i=0;i<mesh.count;i++) {
+          mesh.getMatrixAt(i,matrix);
+          batch.setMatrixAt(batch.addGeometry(geo),matrix);
+        }
+        plan.packed.add(mesh);
+      }
+      plan.draw.push(batch);
+      plan.bytes+=bytes;
+    }
+    if (!plan.batches.length) return;
+    for (const mesh of group.children) if (!plan.packed.has(mesh)) plan.draw.push(mesh);
+    mapDrawPlans.set(group,plan);
+  } catch(error) {
+    for (const {batch} of plan.batches) batch.dispose();
+    console.warn('Map batching unavailable',error);
+  }
+}
+function renderScene() {
+  const group=tierGroups.high;
+  const plan=group?.visible && mapDrawPlans.get(group);
+  if (!plan) return drawWithCulling();
+  const original=group.children;
+  for (const {batch,members} of plan.batches) {
+    batch.material=members[0].material;
+    let id=0;
+    for (const m of members) {
+      for (let i=0;i<m.count;i++) batch.setVisibleAt(id++,m.visible);
+    }
+  }
+  group.children=plan.draw;
+  try { return drawWithCulling(plan); }
+  finally { group.children=original; }
+}
+const lastCullMatrix = new THREE.Matrix4();
+let cullVersion=0;
+function drawWithCulling(plan) {
+  if (!skyInstanceCull) return drawMapScene();
+  camera.updateMatrixWorld();
+  skyProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  if (!cullVersion || !lastCullMatrix.equals(skyProjection)) {
+    lastCullMatrix.copy(skyProjection);
+    skylineFrustum.setFromProjectionMatrix(skyProjection);
+    cullVersion++;
+  }
+  const changed=[];
+  try {
+    for (const group of [tierGroups.high,tierGroups.lowextra,...Object.values(eventGroups)]) {
+      if (!group?.visible) continue;
+      for (const batch of skylineBatches.get(group)||[]) {
+        const {mesh,n,spheres,source,packed,ids}=batch;
+        if (!mesh.visible || plan?.packed.has(mesh)) continue;
+        if (batch.version===cullVersion) {
+          mesh.count=batch.used;
+          mesh.instanceMatrix.array=packed;
+          changed.push(batch);
+          continue;
+        }
+        batch.version=cullVersion;
+        let count=0, dirty=false;
+        for (let i=0;i<n;i++) {
+          skySphere.center.fromArray(spheres,i*4);skySphere.radius=spheres[i*4+3];
+          if (!skylineFrustum.intersectsSphere(skySphere)) continue;
+          if (ids[count]!==i) {
+            ids[count]=i;
+            packed.set(source.subarray(i*16,i*16+16),count*16);
+            dirty=true;
+          }
+          count++;
+        }
+        mesh.count=count;
+        mesh.instanceMatrix.array=packed;
+        if (dirty || batch.used!==count) mesh.instanceMatrix.needsUpdate=true;
+        batch.used=count;changed.push(batch);
+      }
+    }
+    return drawMapScene();
+  } finally {
+    for (const {mesh,n,source} of changed) { mesh.count=n;mesh.instanceMatrix.array=source; }
+  }
+}
+// WebGL port of FSR 1, https://github.com/GPUOpen-Effects/FidelityFX-FSR
+// Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files(the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions :
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+// THE SOFTWARE.
+const fsr = { input:null, target:null, quad:null, scene:new THREE.Scene(),
+  camera:new THREE.Camera(), origin:new THREE.Vector2(), size:new THREE.Vector2() };
+function releaseFsr() {
+  fsr.input?.dispose();
+  fsr.target?.dispose();
+  fsr.input = fsr.target = null;
+}
+function initFsr() {
+  const material = code => new THREE.ShaderMaterial({
+    uniforms:{src:{value:null}, outputSize:{value:fsr.size}},
+    depthTest:false, depthWrite:false, toneMapped:false,
+    vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:`
+      uniform highp sampler2D src;
+      uniform vec2 outputSize;
+      vec3 readAt(ivec2 p){
+        return texelFetch(src,clamp(p,ivec2(0),textureSize(src,0)-1),0).rgb;
+      }
+      `+code
+  });
+  fsr.easu = material(`
+    // 4x4 neighborhood without corners. Blend four local edge estimates.
+    const ivec2 taps[12]=ivec2[12](
+      ivec2(0,-1),ivec2(1,-1),
+      ivec2(-1,0),ivec2(0,0),ivec2(1,0),ivec2(2,0),
+      ivec2(-1,1),ivec2(0,1),ivec2(1,1),ivec2(2,1),
+      ivec2(0,2),ivec2(1,2));
+    void main(){
+      vec2 uv=gl_FragCoord.xy*vec2(textureSize(src,0))/outputSize-0.5;
+      vec2 f=fract(uv);
+      vec3 c[12];float y[12];
+      for(int i=0;i<12;i++){
+        c[i]=readAt(ivec2(floor(uv))+taps[i]);
+        y[i]=dot(c[i],vec3(.5,1.,.5));
+      }
+      vec2 dir=vec2(0.); float edge=0.;
+      vec3 lo=vec3(1.),hi=vec3(0.);
+      for(int j=0;j<4;j++){
+        int k=3+j%2+4*(j/2);
+        vec2 w=mix(1.-f,f,vec2(taps[k]));
+        vec2 a=vec2(y[k-1],y[k-(j<2?3:4)]);
+        vec2 b=vec2(y[k+1],y[k+(j<2?4:3)]);
+        vec2 slope=abs(b-a)/max(vec2(.00001),max(abs(a-y[k]),abs(b-y[k])));
+        slope=min(slope,vec2(1.));
+        dir+=(b-a)*w.x*w.y;
+        edge+=dot(slope,slope)*w.x*w.y*.5;
+        lo=min(lo,c[k]);hi=max(hi,c[k]);
+      }
+      edge*=edge;
+      dir=dot(dir,dir)<1./32768.?vec2(1.,0.):normalize(dir);
+      vec2 shape=mix(vec2(1.),vec2(1./max(abs(dir.x),abs(dir.y)),.5),edge);
+      float lobe=mix(.5,.21,edge);
+      vec4 sum=vec4(0.);
+      for(int i=0;i<12;i++){
+        vec2 d=vec2(taps[i])-f;
+        vec2 q=shape*vec2(dot(d,dir),dot(d,vec2(-dir.y,dir.x)));
+        float r=min(dot(q,q),1./lobe);
+        float t=1.-.4*r, h=1.-lobe*r;
+        sum+=vec4(c[i],1.)*((1.5625*t*t-.5625)*h*h);
+      }
+      gl_FragColor=vec4(clamp(sum.rgb/max(sum.a,.00001),lo,hi),1.);
+    }`);
+  fsr.rcas = material(`
+    void main(){
+      ivec2 p=ivec2(gl_FragCoord.xy);
+      vec3 m=readAt(p), a=readAt(p+ivec2(1,0)), b=readAt(p-ivec2(1,0));
+      vec3 c=readAt(p+ivec2(0,1)), d=readAt(p-ivec2(0,1));
+      vec3 lo=min(min(a,b),min(c,d)), hi=max(max(a,b),max(c,d));
+      vec3 limit=min(min(lo,m)/max(4.*hi,vec3(.00001)),
+                     (1.-max(hi,m))/max(4.*(1.-lo),vec3(.00001)));
+      float gain=.65*min(.1875,min(limit.r,min(limit.g,limit.b)));
+      gl_FragColor=vec4((m-gain*(a+b+c+d))/(1.-4.*gain),1.);
+    }`);
+  fsr.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),fsr.easu);
+  fsr.quad.frustumCulled=false;
+  fsr.scene.add(fsr.quad);
+}
+function drawMapScene() {
+  if (!fsrActive()) return drawBaseScene();
+  const W=canvas.width,H=canvas.height;
+  if (!W || !H) return;
+  if (!fsr.quad) initFsr();
+  // Use the same scene resolution as the unscaled path, independent of output rounding.
+  const inputRatio=profile.pr*renderScale;
+  const w=Math.max(1,Math.floor(canvas.clientWidth*inputRatio));
+  const h=Math.max(1,Math.floor(canvas.clientHeight*inputRatio));
+  if (fsr.input?.image.width!==w || fsr.input.image.height!==h ||
+      fsr.target.width!==W || fsr.target.height!==H) {
+    releaseFsr();
+    fsr.size.set(W,H);
+    fsr.input=new THREE.FramebufferTexture(w,h);
+    fsr.target=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false});
+    fsr.easu.uniforms.src.value=fsr.input;
+    fsr.rcas.uniforms.src.value=fsr.target.texture;
+  }
+  // Preserve the existing display transform, MSAA and overlay order.
+  const pr=renderer.getPixelRatio();
+  renderer.setViewport(0,0,(w+.01)/pr,(h+.01)/pr);
+  try {
+    drawBaseScene();
+    renderer.copyFramebufferToTexture(fsr.origin,fsr.input);
+  } finally {
+    renderer.setRenderTarget(null);
+    renderer.setViewport(0,0,canvas.clientWidth,canvas.clientHeight);
+  }
+  const {calls,triangles}=renderer.info.render;
+  try {
+    renderer.setRenderTarget(fsr.target);
+    fsr.quad.material=fsr.easu;
+    renderer.render(fsr.scene,fsr.camera);
+  } finally { renderer.setRenderTarget(null); }
+  fsr.quad.material=fsr.rcas;
+  renderer.render(fsr.scene,fsr.camera);
+  Object.assign(renderer.info.render,{calls,triangles});
+}
+function drawBaseScene() {
+  if (!gameLookActive() || !GAME_LOOK.ready || !GAME_LOOK.material) {
+    renderer.render(scene, camera);
+    return;
+  }
+  ensureGameLookTarget();
+  const separate = PAGE_PARAMS.get('sep') !== '0';
+  const savedMask = camera.layers.mask;
+  if (separate) {
+    tagOverlayLayers();
+    camera.layers.set(0);
+  } else {
+    camera.layers.enableAll();
+  }
+  renderer.setRenderTarget(GAME_LOOK.rt);
+  renderer.render(scene, camera);
+  const sceneCalls = renderer.info.render.calls;
+  const sceneTriangles = renderer.info.render.triangles;
+  renderer.setRenderTarget(null);
+  const uniforms = GAME_LOOK.material.uniforms;
+  uniforms.tDiffuse.value = GAME_LOOK.rt.texture;
+  uniforms.tMapDepth.value = GAME_LOOK.rt.depthTexture;
+  uniforms.uApplyStyle.value = styleActive();
+  uniforms.uLutStrength.value = GAME_LOOK.enabled ? GAME_LOOK.strength : 0;
+  uniforms.uExposure.value = renderer.toneMappingExposure;
+  uniforms.uLutBlack.value = GAME_LOOK.lutBlack;
+  uniforms.uLutWhite.value = GAME_LOOK.lutWhite;
+  renderer.render(GAME_LOOK.scene, GAME_LOOK.camera);
+  if (separate && PAGE_PARAMS.get('ovl') !== '0') {
+    const savedBackground = scene.background;
+    scene.background = null;
+    renderer.autoClear = false;
+    camera.layers.set(OVERLAY_LAYER);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // Transforms were just updated by the base pass. Avoid a second world update.
+    const update = scene.matrixWorldAutoUpdate;
+    scene.matrixWorldAutoUpdate = false;
+    try {
+      renderer.render(scene, camera);
+    } finally {
+      scene.matrixWorldAutoUpdate = update;
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.autoClear = true;
+      scene.background = savedBackground;
+      camera.layers.mask = savedMask;
+    }
+  }
+  camera.layers.mask = savedMask;
+  // 统计面板显示场景本身的开销，而不是最后那张全屏 quad。
+  renderer.info.render.calls = sceneCalls;
+  renderer.info.render.triangles = sceneTriangles;
+}
+
+function setGameLookEnabled(on, persist = true) {
+  GAME_LOOK.enabled = !!on;
+  syncGameLookToneMapping();
+  const checkbox = document.getElementById('gameLut');
+  if (checkbox && checkbox.checked !== GAME_LOOK.enabled) checkbox.checked = GAME_LOOK.enabled;
+  if (gameLookActive()) tagOverlayLayers(true);
+  if (persist) saveStored('df_tactical_game_lut', GAME_LOOK.enabled ? '1' : '0');
 }
 let debugPick = false;
 const raycaster = new THREE.Raycaster();
@@ -2126,9 +2904,11 @@ function activeBuildingGroup() {
 }
 
 function applyBuildingVisibility() {
+  if (MAP === 'Collapse') applyCollapseVisibility();
   root.visible = lowTierEnabled && buildingsVisible;
   if (tierGroups.high) tierGroups.high.visible = tierState.high && buildingsVisible;
   if (tierGroups.lowextra) tierGroups.lowextra.visible = lowTierEnabled && buildingsVisible;
+  if (MAP === 'Skyline') skyVisibility();
   collidableDirty = true;
 }
 
@@ -2165,6 +2945,93 @@ function sampleGrid(t, x, y) {
     }
   }
   return Math.min(Math.max(v, lo), hi);
+}
+
+function buildTerrainCutCap(t) {
+  // 切面封口：在地形高度 > 切面高度的区域铺一层半透明水平面，
+  // 让被切掉的地形在视觉上闭合；高度从 DataTexture 采样，拖动时只改 uniform。
+  if (!t || !t.heights) return null;
+  const nx = t.nx, ny = t.ny;
+  if (!(nx > 1 && ny > 1)) return null;
+  const data = new Float32Array(nx * ny);
+  for (let i = 0; i < nx; i++) {
+    const column = t.heights[i];
+    for (let j = 0; j < ny; j++) data[j * nx + i] = column ? column[j] : -1e6;
+  }
+  const heightTex = new THREE.DataTexture(data, nx, ny, THREE.RedFormat, THREE.FloatType);
+  heightTex.minFilter = THREE.NearestFilter;
+  heightTex.magFilter = THREE.NearestFilter;
+  heightTex.wrapS = THREE.ClampToEdgeWrapping;
+  heightTex.wrapT = THREE.ClampToEdgeWrapping;
+  heightTex.needsUpdate = true;
+  const w = (nx - 1) * t.stepX;
+  const d = (ny - 1) * t.stepY;
+  const geo = new THREE.PlaneGeometry(w, d);
+  geo.rotateX(-Math.PI / 2);
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uHeight: { value: heightTex },
+      uOrigin: { value: new THREE.Vector2(t.originX, t.originY) },
+      uSize: { value: new THREE.Vector2(w, d) },
+      uCutY: { value: 0 },
+      uColor: { value: new THREE.Color(0xff2f9a) },
+      uEdgeColor: { value: new THREE.Color(0xffffff) },
+      uTexel: { value: new THREE.Vector2(1 / Math.max(1, nx - 1), 1 / Math.max(1, ny - 1)) },
+      uOpacity: { value: 0.8 },
+    },
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uHeight;
+      uniform vec2 uOrigin;
+      uniform vec2 uSize;
+      uniform vec2 uTexel;
+      uniform float uCutY;
+      uniform vec3 uColor;
+      uniform vec3 uEdgeColor;
+      uniform float uOpacity;
+      varying vec3 vWorld;
+      void main() {
+        vec2 uv = (vWorld.xz - uOrigin) / uSize;
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+        float h = texture2D(uHeight, uv).r;
+        if (h <= uCutY + 0.01) discard;
+        // 切口边缘用亮色描一圈，避免大面积半透明色不够显眼。
+        float hl = texture2D(uHeight, uv - vec2(uTexel.x, 0.0)).r;
+        float hr = texture2D(uHeight, uv + vec2(uTexel.x, 0.0)).r;
+        float hd = texture2D(uHeight, uv - vec2(0.0, uTexel.y)).r;
+        float hu = texture2D(uHeight, uv + vec2(0.0, uTexel.y)).r;
+        bool edge = hl <= uCutY + 0.01 || hr <= uCutY + 0.01
+                 || hd <= uCutY + 0.01 || hu <= uCutY + 0.01;
+        // 斜向高亮条纹：大面积半透明色在蓝/棕地形上都容易被当成地形本身。
+        float hatch = step(0.5, fract((vWorld.x + vWorld.z) * 0.06));
+        vec3 fillColor = mix(uColor, vec3(1.0), hatch * 0.5);
+        gl_FragColor = edge
+          ? vec4(uEdgeColor, 1.0)
+          : vec4(fillColor, uOpacity);
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(t.originX + w / 2, 0, t.originY + d / 2);
+  mesh.visible = false;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  return mesh;
 }
 
 async function loadGroundTextures(groundUris) {
@@ -2595,7 +3462,7 @@ async function loadFlightData() {
  * ------------------------------------------------------------------ */
 /* MFPK 单文件数据包（可选快速通道）：整档几何 + 其引用的底色贴图打成一个
  * 二进制文件，浏览器每档只发 1 次请求，减少数百/上千次 HTTP 往返。 */
-const SPLIT_MFPK = {"map/Retrowar/Retrowar_low.mfpk":{"parts":["Retrowar_low.mfpk.part01","Retrowar_low.mfpk.part02"],"size":65557912},"map/Mogadishu/Mogadishu_low.mfpk":{"parts":["Mogadishu_low.mfpk.part01","Mogadishu_low.mfpk.part02"],"size":73851680},"map/Skyline/Skyline_low.mfpk":{"parts":["Skyline_low.mfpk.part01","Skyline_low.mfpk.part02","Skyline_low.mfpk.part03","Skyline_low.mfpk.part04","Skyline_low.mfpk.part05","Skyline_low.mfpk.part06","Skyline_low.mfpk.part07","Skyline_low.mfpk.part08","Skyline_low.mfpk.part09","Skyline_low.mfpk.part10","Skyline_low.mfpk.part11","Skyline_low.mfpk.part12"],"size":46242136},"map/Skyline/Skyline_lowextra.mfpk":{"parts":["Skyline_lowextra.mfpk.part01","Skyline_lowextra.mfpk.part02","Skyline_lowextra.mfpk.part03","Skyline_lowextra.mfpk.part04","Skyline_lowextra.mfpk.part05","Skyline_lowextra.mfpk.part06","Skyline_lowextra.mfpk.part07","Skyline_lowextra.mfpk.part08"],"size":33503060}};
+const SPLIT_MFPK = {"map/Retrowar/Retrowar_low.mfpk":{"parts":["Retrowar_low.mfpk.part01","Retrowar_low.mfpk.part02"],"size":65384244},"map/Mogadishu/Mogadishu_low.mfpk":{"parts":["Mogadishu_low.mfpk.part01","Mogadishu_low.mfpk.part02"],"size":69223232},"map/Skyline/Skyline_low.mfpk":{"parts":["Skyline_low.mfpk.part01","Skyline_low.mfpk.part02","Skyline_low.mfpk.part03","Skyline_low.mfpk.part04","Skyline_low.mfpk.part05","Skyline_low.mfpk.part06","Skyline_low.mfpk.part07","Skyline_low.mfpk.part08","Skyline_low.mfpk.part09","Skyline_low.mfpk.part10","Skyline_low.mfpk.part11","Skyline_low.mfpk.part12"],"size":49215892},"map/Skyline/Skyline_lowextra.mfpk":{"parts":["Skyline_lowextra.mfpk.part01","Skyline_lowextra.mfpk.part02","Skyline_lowextra.mfpk.part03","Skyline_lowextra.mfpk.part04","Skyline_lowextra.mfpk.part05","Skyline_lowextra.mfpk.part06","Skyline_lowextra.mfpk.part07","Skyline_lowextra.mfpk.part08","Skyline_lowextra.mfpk.part09","Skyline_lowextra.mfpk.part10"],"size":37924520}};
 async function fetchMfpkBytes(url) {
   const packagePath = url.split('?')[0];
   if (packagePath.endsWith('/' + MAP + '_high.mfpk') && onlineHighFiles.has(MAP)) {
@@ -2674,6 +3541,27 @@ async function parseMfpk(url) {
   };
   const manager = new THREE.LoadingManager();
   manager.setURLModifier((u) => (u.startsWith('mfpk://tex/') ? texUrl(u.slice('mfpk://tex/'.length)) : u));
+  let slimTexture=null;
+  // GLTFLoader's image cache normally ends at each individual GLB.
+  // Share decoded Sources within ONE package, leaving samplers independent.
+  if (earlyParams.get('shareMaterials') !== '0' || MAP === 'Skyline') {
+    const textures = new Map(), decoder = new THREE.TextureLoader(manager);
+    const getTexture=uri=>{
+      if (!textures.has(uri)) textures.set(uri, decoder.loadAsync(uri));
+      return textures.get(uri);
+    };
+    manager.addHandler(/^mfpk:\/\/tex\//, {
+      load(uri, ok, progress, fail) { getTexture(uri).then(texture=>ok(texture.clone()),fail); }
+    });
+    slimTexture=async uri=>{
+      const texture=(await getTexture(uri)).clone();
+      texture.name=uri;
+      texture.flipY=false;
+      texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+      texture.userData.mimeType=/\.jpe?g$/i.test(uri)?'image/jpeg':/\.webp$/i.test(uri)?'image/webp':'image/png';
+      return texture;
+    };
+  }
   const loader = new GLTFLoader(manager);
   const slice = (entry) => buf.slice(entry.offset, entry.offset + entry.size);
   const release = () => {
@@ -2681,7 +3569,7 @@ async function parseMfpk(url) {
     texUrls.clear();
     buf = null;
   };
-  return { entries, glbNames, loader, slice, release };
+  return { entries, glbNames, loader, slice, release, slimTexture };
 }
 
 async function getMfpk(name) {
@@ -2704,17 +3592,58 @@ function instanceTransformKey(inst) {
   return inst.slice(1, 11).join(',');
 }
 
+// Use the worker index for static identity-space groups. Keep Three's
+// original test for dynamic transforms, temporary draw lists and probes.
+const indexedRayMeshes=new WeakMap();
+const rayIdentity=new THREE.Matrix4(), rayBox=new THREE.Box3();
+const rayProxy=new THREE.Mesh(), rayIds=[], rayStack=[];
+function indexedInstanceRaycast(caster,hits) {
+  const {tree,attribute,version}=indexedRayMeshes.get(this);
+  if (this.instanceMatrix!==attribute || attribute.version!==version ||
+      this.count!==tree.ids.length || !this.matrixWorld.equals(rayIdentity)) {
+    return THREE.InstancedMesh.prototype.raycast.call(this,caster,hits);
+  }
+  const ray=caster.ray;
+  if (!ray.intersectsSphere(this.boundingSphere)) return;
+  const {nodes,ids}=tree;
+  rayStack.length=rayIds.length=0;
+  rayStack.push(0);
+  while(rayStack.length) {
+    const i=rayStack.pop();
+    rayBox.min.fromArray(nodes,i);
+    rayBox.max.fromArray(nodes,i+3);
+    if(!ray.intersectsBox(rayBox)) continue;
+    const start=nodes[i+6], count=nodes[i+7];
+    if (!count) rayStack.push(i+8,start);
+    else for(let j=0;j<count;j++) rayIds.push(ids[start+j]);
+  }
+  if (!rayIds.length) return;
+  // Match the original order even for coplanar surfaces at equal distance.
+  rayIds.sort((a,b)=>a-b);
+  rayProxy.geometry=this.geometry;
+  rayProxy.material=this.material;
+  for (const id of rayIds) {
+    this.getMatrixAt(id,rayProxy.matrixWorld);
+    const before=hits.length;
+    rayProxy.raycast(caster,hits);
+    for(let j=before;j<hits.length;j++) {
+      hits[j].object=this;
+      hits[j].instanceId=id;
+    }
+  }
+  rayProxy.geometry=rayProxy.material=null;
+}
+
 function instanceFromGltf(group, entry, insts, name, meshIndex, gltf, overlapRule = null) {
-  // 只在明确配置的三张图启用高精度外围过滤；配置缺失/其他地图不启用，避免误删 C1/C2 等外围高精度。
-  let filteredInsts = insts;
-  if (name === 'high' && highFilterBounds) filteredInsts = insts.filter(insideHighFilter);
+  // loadTierModels has already applied the high-tier bounds.
+  const filteredInsts = insts;
   if (!filteredInsts.length) return;
   // These two glass overlays are coplanar with textured building windows;
   // their missing baked window inputs caused visible depth fighting.
   if (MAP === 'Skyline' && name === 'high'
       && (entry.name === 'SM_H_Building_Skyline_S3_Skyline_02A_Glass'
           || entry.name === 'SM_H_Building_Skyline_S3_Skyline_02C_Glass')) return;
-  gltf.scene.traverse((node) => {
+  const addPart = (node) => {
     if (!node.isMesh) return;
     // The unbaked Skyline_01 window faces overlap its textured facade.
     if (MAP === 'Skyline' && name === 'high'
@@ -2753,47 +3682,107 @@ function instanceFromGltf(group, entry, insts, name, meshIndex, gltf, overlapRul
         if (unmatched.length) batches.push({ geometry: node.geometry, indices: unmatched, trimmed: false });
       }
     }
+    if (MAP === 'Collapse' && entry.quakeGroups) {
+      if (entry.quakeGroups.length !== filteredInsts.length) throw Error('余震实例清单不一致 '+entry.name);
+      batches = batches.flatMap(batch => {
+        const buckets = new Map();
+        for (const i of batch.indices) {
+          const state = entry.quakeGroups[i];
+          if (!buckets.has(state)) buckets.set(state, []);
+          buckets.get(state).push(i);
+        }
+        return Array.from(buckets, ([quake,indices]) => ({...batch,quake,indices}));
+      });
+    }
     for (const batch of batches) {
       const mesh = new THREE.InstancedMesh(batch.geometry, material, batch.indices.length);
       mesh.userData = { tier: name, meshIndex: meshIndex, meshName: entry.name,
         originalInstanceIds: batch.indices, glassOverlapTrimmed: batch.trimmed };
+      if (batch.quake) mesh.userData.quake = batch.quake;
       baseMeshNodes.push({ mesh, name: entry.name });
       mesh.matrixAutoUpdate = false;
-      const m = new THREE.Matrix4();
-      const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
-      const colour = new THREE.Color();
-      batch.indices.forEach((originalIndex, k) => {
-        const inst = filteredInsts[originalIndex];
-        p.set(inst[1], inst[2], inst[3]);
-        q.set(inst[4], inst[5], inst[6], inst[7]);
-        s.set(inst[8], inst[9], inst[10]);
-        m.compose(p, q, s);
-        mesh.setMatrixAt(k, m);
-        if (!entry.tex && (inst[11] || inst[12] || inst[13])) {
-          colour.setRGB(inst[11] / 255, inst[12] / 255, inst[13] / 255, THREE.SRGBColorSpace);
-          mesh.setColorAt(k, colour);
-        }
-      });
+      const prepared=gltf.matrices && !mask && batch.indices.length===filteredInsts.length;
+      if (prepared) mesh.instanceMatrix.array.set(gltf.matrices);
+      if (!prepared || !entry.tex) {
+        const m = new THREE.Matrix4();
+        const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+        const colour = new THREE.Color();
+        batch.indices.forEach((originalIndex, k) => {
+          const inst = filteredInsts[originalIndex];
+          if (!prepared) {
+            p.set(inst[1], inst[2], inst[3]);
+            q.set(inst[4], inst[5], inst[6], inst[7]);
+            s.set(inst[8], inst[9], inst[10]);
+            m.compose(p, q, s);
+            mesh.setMatrixAt(k, m);
+          }
+          if (!entry.tex && (inst[11] || inst[12] || inst[13])) {
+            colour.setRGB(inst[11] / 255, inst[12] / 255, inst[13] / 255, THREE.SRGBColorSpace);
+            mesh.setColorAt(k, colour);
+          }
+        });
+      }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
+      if (prepared && node.tree && !skyInstanceCull && earlyParams.get('rayIndex') !== '0') {
+        indexedRayMeshes.set(mesh,{tree:node.tree,attribute:mesh.instanceMatrix,version:mesh.instanceMatrix.version});
+        mesh.raycast=indexedInstanceRaycast;
+      }
+      if (prepared) mesh.boundingSphere=node.instanceBounds;
+      else mesh.computeBoundingSphere();
       group.add(mesh);
+      if (skyInstanceCull && (name === 'high' || name === 'lowextra' || name === 'event')) prepareSkylineBatch(mesh);
     }
-  });
+  };
+  if (gltf.parts) gltf.parts.forEach(addPart);
+  else gltf.scene.traverse(addPart);
 }
 
-/* 大事件阶段需要把“会被事件摧毁/替换”的基础建筑隐藏掉（如余震 B1 隐藏完好 S2 楼群、
-   B2 隐藏完好加油站），换成事件 overlay 的残骸。 */
+/* 余震按来源和分支拆分实例，其他地图保留原隐藏规则。 */
 const baseMeshNodes = [];
+let collapseLayout = '', collapseGasBroken = false, collapseRevision = 0;
+const collapseLoads = new Map();
+function applyCollapseVisibility() {
+  for (const [code,group] of Object.entries(eventGroups)) {
+    if (code === 'Collapse_BigEvent') group.visible = buildingsVisible && !!collapseLayout;
+    if (code === 'Collapse_SmallEvent') group.visible = buildingsVisible && collapseGasBroken;
+  }
+  applyLowTierVisibility();
+  applyMeshHides();
+}
+async function switchCollapsePhase() {
+  const rev = ++collapseRevision;
+  const layout = activePhase?.branch === 'b1' ? 'B1' : activePhase?.branch === 'b2' ? 'B2' : '';
+  const gas = activePhase?.stage === 4;
+  const wanted = [layout && 'Collapse_BigEvent', gas && 'Collapse_SmallEvent'].filter(Boolean);
+  await Promise.all(wanted.map(code => {
+    if (!collapseLoads.has(code)) collapseLoads.set(code,
+      loadEventOverlay(code).finally(() => collapseLoads.delete(code)));
+    return collapseLoads.get(code);
+  }));
+  if (rev !== collapseRevision) return;
+  const ready = code => !!eventGroups[code]?.children.length;
+  collapseLayout = layout && ready('Collapse_BigEvent') ? layout : '';
+  collapseGasBroken = gas && ready('Collapse_SmallEvent');
+  if (wanted.some(code => !ready(code))) hud.textContent = '余震事件包未完整加载，保留对应震前场景';
+  applyCollapseVisibility();
+}
 function applyMeshHides() {
   let patterns = [];
   if (phasePlan && activePhase && activePhase.hide) {
     patterns = (activePhase.hide || []).map(String);
   }
   for (const node of baseMeshNodes) {
+    if (MAP === 'Collapse') {
+      const tag = node.mesh.userData.quake;
+      node.mesh.visible = tag === 'gas' ? !collapseGasBroken :
+        tag?.startsWith('after') ? tag === 'after'+collapseLayout :
+        tag !== 'before'+collapseLayout;
+      continue;
+    }
     // 名称隐藏只作用于基础地图（完好建筑）；事件 overlay 的残骸由 applyOverlays 的 group.visible 控制
     if (node.mesh.userData.tier === 'event') continue;
-    node.mesh.visible = !patterns.some((p) => node.name.includes(p));
+    node.mesh.visible = !(MAP === "Skyline" && skyActive.has("WaveAfter") && skyBeforePieces.has(node.name)) && !patterns.some((p) => node.name.includes(p));
   }
   collidableDirty = true;
 }
@@ -2841,6 +3830,7 @@ async function loadTilesFromMfpk(manifest) {
   });
   try { await Promise.all(workers); }
   finally { pkg.release(); delete mfpkCache.low; }
+  shareMapMaterials(root);
   collidableDirty = true;
 }
 
@@ -2852,7 +3842,7 @@ async function loadTiles(manifest) {
    低精度阶段叠加显示（CBD 与加油站各自独立控制）。 */
 async function loadLowPatch(specName, pkgName, groupName, tierName) {
   try {
-    const spec = await (await fetch(MAP_ROOT + specName)).json();
+    const spec = await (await fetch(versionedMapUrl(MAP_ROOT + specName))).json();
     const pkg = await parseMfpk(MAP_ROOT + pkgName);
     const group = new THREE.Group();
     group.name = groupName;
@@ -2879,6 +3869,7 @@ async function loadLowPatch(specName, pkgName, groupName, tierName) {
     });
     try { await Promise.all(workers); }
     finally { pkg.release(); }
+    shareMapMaterials(group);
     return group;
   } catch (error) {
     return null;
@@ -2939,6 +3930,16 @@ async function selectTier(name) {
   }
   if (tierGroups.high) tierGroups.high.visible = tierState.high && buildingsVisible;
   if (tierGroups.lowextra) tierGroups.lowextra.visible = lowTierEnabled && buildingsVisible;
+  if (MAP === 'Skyline') skyVisibility();
+  const range = lodDoc?.high?.filterRange || lodDoc?.high?.skylineRange;
+  if (range) {
+    document.getElementById('skyRangeRow').hidden = false;
+    document.getElementById('skyRangeValue').textContent =
+      range.coefficient.toFixed(2) + (range.method === 'IQR' ? (' · IQR' + (range.bounds === 'AABB' ? ' / AABB' : '') + ' · ') + Math.round(range.radius * range.coefficient) + ' m' : range.baseMargin ? ' · 基地保护 ' + range.baseMargin + ' m' : ' · 无额外保护') +
+      (name === 'low' ? ' · 低精度 ' + root.children.length + ' 瓦片 · ' +
+       (tierGroups.lowextra ? lodDoc.lowextra.instances.length : 0) + ' 补件' :
+       ' · 高精度 ' + lodDoc.high.instances.length.toLocaleString('en-US') + ' 实例');
+  }
   applyLowTierVisibility();
   for (const [key, id] of [['low', 'tierLow'], ['high', 'tierHigh']]) {
     document.getElementById(id).classList.toggle('on', key === name);
@@ -2964,6 +3965,131 @@ function tierCandidates(name) {
   }
   const spec = lodDoc[name];
   return spec ? [{ pkg: name, spec }] : [];
+}
+
+// Workers prepare typed arrays; only the page owns the WebGL context, texture
+// cache and live scene. The original loader handles unsupported assets.
+function geometryWorkerCount(jobCount) {
+  const cores=navigator.hardwareConcurrency || 2;
+  if (typeof Worker==='undefined' || cores<4 || jobCount<96 || earlyParams.get('workers')==='0') return 0;
+  return Math.min(6,Math.floor(cores/2),Math.ceil(jobCount/240));
+}
+function workerDecode(worker, inputs) {
+  return new Promise((resolve,reject)=>{
+    const finish=(err,result)=>{
+      clearTimeout(timeout);
+      worker.onmessage=worker.onerror=worker.onmessageerror=null;
+      if (err) reject(err); else resolve(result);
+    };
+    const timeout=setTimeout(()=>finish(new Error('Geometry worker timeout')),15000);
+    worker.onmessage=e=>finish(null,e.data);
+    worker.onerror=e=>{e.preventDefault();finish(new Error(e.message || 'Geometry worker failed'));};
+    worker.onmessageerror=()=>finish(new Error('Geometry worker message failed'));
+    try {
+      worker.postMessage(inputs,inputs.flatMap(x=>[x.buffer,x.transforms.buffer]));
+    } catch(e) { finish(e); }
+  });
+}
+async function slimModel(decoded,pkg) {
+  const streams=new Map(),materials=new Map();
+  const parts=await Promise.all(decoded.parts.map(async ({stream,index,material:def,uri})=>{
+    if (!materials.has(def)) materials.set(def,(async()=>{
+      const m=new THREE.MeshStandardMaterial();
+      m.name=def.name||'';
+      m.userData=def.extras||{};
+      const rgba=def.pbrMetallicRoughness.baseColorFactor;
+      if (rgba) { m.color.fromArray(rgba); m.opacity=rgba[3]; }
+      if (def.doubleSided) m.side=THREE.DoubleSide;
+      if (def.alphaMode==='BLEND') { m.transparent=true; m.depthWrite=false; }
+      if (def.alphaMode==='MASK') m.alphaTest=def.alphaCutoff??0.5;
+      if (uri) m.map=await pkg.slimTexture(uri);
+      return m;
+    })());
+    if (!streams.has(stream)) streams.set(stream,{
+      position:new THREE.BufferAttribute(stream.position,3),
+      normal:new THREE.BufferAttribute(stream.normal,3),
+      uv:new THREE.BufferAttribute(stream.uv,2)
+    });
+    const geometry=new THREE.BufferGeometry();
+    for(const [key,attr] of Object.entries(streams.get(stream))) geometry.setAttribute(key,attr);
+    geometry.setIndex(new THREE.BufferAttribute(index,1));
+    geometry.boundingBox=new THREE.Box3(new THREE.Vector3().fromArray(stream.min),new THREE.Vector3().fromArray(stream.max));
+    geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const instanceBounds=new THREE.Sphere(new THREE.Vector3().fromArray(stream.center),stream.radius);
+    return {isMesh:true,geometry,material:await materials.get(def),instanceBounds,tree:stream.tree};
+  }));
+  return {parts,matrices:decoded.matrices};
+}
+
+async function loadTierModels({jobs,byMesh,spec,pkg,name,group,glassOverlapRules,progress}) {
+  const total=jobs.length, start=performance.now();
+  const threads=name==='high' && pkg.slimTexture ? geometryWorkerCount(total) : 0;
+  const stats={threads:0,decoded:0,fallback:0,workerMs:0,workerErrors:0};
+  let next=0,done=0,loadedCount=0,instTris=0,missing=0,failed=0;
+  async function install(job,decoded) {
+    const {entry,meshIndex,insts,pkgEntry}=job;
+    try {
+      let gltf;
+      if (decoded) {
+        try { gltf=await slimModel(decoded,pkg); stats.decoded++; }
+        catch { /* Let GLTFLoader retain its standard missing-image behavior. */ }
+      }
+      if (!gltf) {
+        stats.fallback++;
+        gltf=await pkg.loader.parseAsync(pkg.slice(pkgEntry),'');
+      }
+      instanceFromGltf(group,entry,insts,name,meshIndex,gltf,glassOverlapRules.get(entry.name));
+      loadedCount+=insts.length;
+      instTris+=(entry.tris||0)*insts.length;
+    } catch(error) { failed++; console.warn('网格解析失败',entry.name,error); }
+    if (++done%40===0 || done===total) progress(done);
+  }
+  async function lane() {
+    let worker=null,reported=false;
+    try {
+      if (threads) {
+        try { worker=new Worker('./map_geometry_worker.js?v=2',{type:'module',name:'map-geometry'}); }
+        catch { stats.workerErrors++; }
+      }
+      while(next<total) {
+        const chunk=[];
+        let bytes=0;
+        while(next<total && chunk.length<(worker?24:1) && bytes<3*1024*1024) {
+          const meshIndex=jobs[next++],entry=spec.meshes[meshIndex],pkgEntry=pkg.entries.get(entry.file);
+          if (!pkgEntry) { missing++;done++;continue; }
+          let insts=byMesh.get(meshIndex);
+          if(name==='high' && highFilterBounds) insts=insts.filter(insideHighFilter);
+          if(!insts.length) {done++;continue;}
+          chunk.push({meshIndex,entry,pkgEntry,insts});
+          bytes+=pkgEntry.size;
+        }
+        if(!chunk.length) continue;
+        let models=[];
+        if(worker) {
+          try {
+            const inputs=chunk.map(({pkgEntry,insts})=>{
+              const transforms=new Float64Array(insts.length*10);
+              for(let i=0;i<insts.length;i++) for(let j=0;j<10;j++) transforms[10*i+j]=insts[i][j+1];
+              return {buffer:pkg.slice(pkgEntry),transforms};
+            });
+            const result=await workerDecode(worker,inputs);
+            if (!reported) { stats.threads++; reported=true; }
+            models=result.models;
+            stats.workerMs+=result.ms;
+          } catch (error) {
+            if (!stats.workerErrors++) console.warn('Using page geometry loader',error);
+            worker.terminate();worker=null;
+          }
+        }
+        await Promise.all(chunk.map((job,i)=>install(job,models[i])));
+      }
+    } finally { worker?.terminate(); }
+  }
+  await Promise.all(Array.from({length:threads||10},lane));
+  progress(total);
+  stats.elapsedMs=performance.now()-start;
+  group.userData.geometryLoad={...stats,failed,missing};
+  return {loadedCount,instTris,missing,failed};
 }
 
 async function loadTier(name) {
@@ -3015,32 +4141,28 @@ async function loadTier(name) {
       }
       const jobs = [...byMesh.keys()];
       const total = jobs.length;
-      let done = 0, loadedCount = 0, instTris = 0, missing = 0, failed = 0;
-      const workers = Array.from({ length: 10 }, async () => {
-        while (jobs.length) {
-          const meshIndex = jobs.shift();
-          const entry = spec.meshes[meshIndex];
-          const insts = byMesh.get(meshIndex);
-          const pkgEntry = pkg.entries.get(entry.file);
-          if (!pkgEntry) {
-            missing++;
-          } else {
-            try {
-              const gltf = await pkg.loader.parseAsync(pkg.slice(pkgEntry), '');
-              const usedInsts = name === 'high' && highFilterBounds
-                ? insts.filter(insideHighFilter).length : insts.length;
-              instanceFromGltf(group, entry, insts, name, meshIndex, gltf, glassOverlapRules.get(entry.name));
-              loadedCount += usedInsts;
-              instTris += (entry.tris || 0) * usedInsts;
-            } catch (error) { failed++; console.warn('网格解析失败', entry.name, error); }
-          }
-          done++;
-          if (done % 40 === 0 || done === total) hud.textContent = `加载 ${tierLabel}… ${done}/${total}`;
-        }
+      const {loadedCount,instTris,missing,failed}=await loadTierModels({
+        jobs,byMesh,spec,pkg,name,group,glassOverlapRules,
+        progress:done=>{ hud.textContent = `加载 ${tierLabel}… ${done}/${total}`; }
       });
-      await Promise.all(workers);
       if (total && missing + failed === total) throw new Error(`${tierLabel} 没有可载入网格`);
+      shareMapMaterials(group);
+      if (name === 'high') {
+        buildMapDrawPlan(group);
+        const info=group.userData.geometryLoad;
+        const cell=document.getElementById('geometryWorkerStats');
+        cell.textContent=info.threads ? `${info.threads} 线程 · ${info.decoded} 个模型` : '主线程';
+        if (info.threads && info.fallback) cell.textContent+=` · 回退 ${info.fallback}`;
+        if (info.failed || info.missing) cell.textContent+=` · 未载入 ${info.failed+info.missing}`;
+        cell.title=`模型准备 ${Math.round(info.elapsedMs)} ms（不含地图包下载和最终合批），加载后释放工作线程`;
+        document.getElementById('geometryWorkerRow').hidden=false;
+      }
       scene.add(group);
+      // Static package transforms are final. Per-instance culling edits only
+      // instanceMatrix, never the group's world transform.
+      group.updateMatrixWorld(true);
+      group.matrixAutoUpdate=false;
+      group.matrixWorldAutoUpdate=false;
       tierGroups[name] = group;
       tierSpecs[name] = spec;
       hud.textContent = `${tierLabel} 已载入：${loadedCount} 个实例 · ${instTris.toLocaleString('en-US')} 三角面${missing ? ` · ${missing} 个网格未打包` : ''}${failed ? ` · ${failed} 个网格解析失败` : ''}`;
@@ -3063,6 +4185,39 @@ async function loadTier(name) {
 
 /* 大事件 overlay：每个事件独立加载/隐藏（覆盖在基础地图之上） */
 const eventGroups = {};
+const skyBeforePieces = new Set(["SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_01_02","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_01_03","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_01_04","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_02_06","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_02_07","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_02_08","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_02_09","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_02_10","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_02_14","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_02_16","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_02_17","SM_H_Building_Skyline_LuxuryHotel_S2_01a_Damaged_02_18"]);
+const skyPending = new Map();
+let skyGeneration = 0, skyActive = new Set();
+function skyVisibility() {
+  for (const [code,group] of Object.entries(eventGroups)) group.visible = buildingsVisible && skyActive.has(code);
+  applyMeshHides();
+  collidableDirty = true;
+}
+// C1/C2 -> C3 is one world transition. Keep the later city stages in the post-event state.
+async function skyUpdate(stage = stageFilter) {
+  const seq = ++skyGeneration;
+  const after = Number(stage) >= 4;
+  const codes = after ? ['WaveAfter','BridgeAfter'] : ['WaveBefore','BridgeBefore'];
+  const status = document.getElementById('skyStatus');
+  status.hidden = codes.every(c=>skyActive.has(c));
+  status.textContent = '正在切换场景…';
+  await Promise.all(codes.map(code=>{
+    if (!skyPending.has(code)) skyPending.set(code, loadEventOverlay(code).finally(()=>skyPending.delete(code)));
+    return skyPending.get(code);
+  }));
+  if (seq !== skyGeneration) return false;
+  if (codes.some(code=>!eventGroups[code]?.children.length)) {
+    status.hidden = false;
+    status.textContent = '场景包缺失或损坏，未切换';
+    skyVisibility();
+    return false;
+  }
+  skyActive = new Set(codes);
+  skyVisibility();
+  updateSeaLevelForStage();
+  status.hidden = true;
+  return true;
+}
 // 事件层里的巨环特效（SM_EFX_Ring_Colosseum_01/02）实例被放大到 50 倍，
 // 在大事件阶段看起来像悬空的大号薄片；它们只是特效，不参与场景展示，直接跳过。
 const EVENT_HIDDEN_MESHES = new Set(['SM_EFX_Ring_Colosseum_01', 'SM_EFX_Ring_Colosseum_02']);
@@ -3072,7 +4227,7 @@ async function loadEventOverlay(eventCode) {
   const dir = MAP_ROOT + 'events/' + eventCode + '/';
   let spec, pkg;
   try {
-    spec = await (await fetch(dir + 'lod.json')).json();
+    spec = await (await fetch(versionedMapUrl(dir + 'lod.json'))).json();
     pkg = await parseMfpk(dir + eventCode + '.mfpk');
   } catch (error) {
     return;
@@ -3082,6 +4237,7 @@ async function loadEventOverlay(eventCode) {
   group.visible = false;
   scene.add(group);
   eventGroups[eventCode] = group;
+  let failedMeshes = 0;
 
   const byMesh = new Map();
   for (const inst of spec.instances) {
@@ -3096,15 +4252,17 @@ async function loadEventOverlay(eventCode) {
       if (EVENT_HIDDEN_MESHES.has(entry.name)) continue;
       const insts = byMesh.get(meshIndex);
       const pkgEntry = pkg.entries.get(entry.file);
-      if (!pkgEntry) continue;
+      if (!pkgEntry) { failedMeshes++; continue; }
       try {
         const gltf = await pkg.loader.parseAsync(pkg.slice(pkgEntry), '');
         instanceFromGltf(group, entry, insts, 'event', meshIndex, gltf);
-      } catch (error) { /* 单个网格失败不影响整体 */ }
+      } catch (error) { failedMeshes++; console.warn(entry.name,error); }
     }
   });
   try { await Promise.all(workers); }
   finally { pkg.release(); }
+  if ((MAP === 'Skyline' || MAP === 'Collapse') && failedMeshes) { clearEventOverlay(eventCode); return; }
+  shareMapMaterials(group);
   if (cutState.on) applySceneCut();
   collidableDirty = true;
 }
@@ -3279,7 +4437,7 @@ function clearEscortOverlay() {
 function desiredOverlays() {
   if (!phasePlan) return null;
   if (activePhase) {
-    // 常规阶段也可以带事件 overlay（如余震 C/D 默认大地震已发生）。
+    // 常规阶段也可以带事件 overlay。
     if (activePhase.overlays) return activePhase.overlays;
     if (activePhase.kind === 'normal') return phasePlan.normalOverlays || [];
   }
@@ -3287,6 +4445,8 @@ function desiredOverlays() {
 }
 
 async function applyOverlays() {
+  if (MAP === 'Collapse' && phasePlan) return switchCollapsePhase();
+  if (MAP === 'Skyline') return;
   const want = desiredOverlays();
   if (want === null) return;
   const set = new Set(want);
@@ -3320,16 +4480,8 @@ async function loadTdmOriginalScene() {
 function applyLowTierVisibility() {
   // 低精度基础 HLOD 本身没有震前完好建筑，大事件阶段直接叠加事件 overlay 即可。
   root.visible = lowTierEnabled && buildingsVisible;
-  const quakeDone = Boolean(activePhase && (activePhase.overlays || []).includes('Collapse_BigEvent'));
-  const smallDone = Boolean(activePhase && (activePhase.overlays || []).includes('Collapse_SmallEvent'));
-  if (cbdGroup) {
-    // 补丁只在「低精度、未开高精度、大地震尚未发生」时显示。
-    cbdGroup.visible = lowTierEnabled && !quakeDone && !tierState.high;
-  }
-  if (gasGroup) {
-    // 加油站只在小地震（D 小事件）之后隐藏。
-    gasGroup.visible = lowTierEnabled && !smallDone && !tierState.high;
-  }
+  if (cbdGroup) cbdGroup.visible = root.visible && !tierState.high;
+  if (gasGroup) gasGroup.visible = root.visible && !tierState.high && !collapseGasBroken;
   document.getElementById('tierLow').classList.toggle('on', root.visible);
 }
 
@@ -3399,6 +4551,8 @@ let mmLaserStrokeId = 0;
 const mmLayerState = { deploy: false, bigEvent: false, markers: true };
 const areaGroups = {};
 const labelNodes = [];
+const mechanismLabels = [];
+let showMechanismLabels = false;
 const areaNodes = [];
 // 区域边界投射：默认关闭，首次加载始终显示源数据真实 Z；仅在当前会话内由用户切换。
 let areaProjection = false;
@@ -3438,7 +4592,7 @@ let phasePlanData = null;
 async function loadPhasePlan() {
   if (phasePlanData === null) {
     try {
-      phasePlanData = await (await fetch('./data/map_phase_plan.json')).json();
+      phasePlanData = await (await fetch('./data/map_phase_plan.json', {cache:'no-store'})).json();
     } catch (error) {
       phasePlanData = { maps: [] };
     }
@@ -3543,9 +4697,9 @@ let bigEventMechanics = null;
 let bigEventMechanicsLoaded = false;
 let sectorTransformData = null;
 let sectorTransformLoaded = false;
+let sectorShiftAnim = 0;
 let mechanismStructures = null;
 let mechanismStructuresLoaded = false;
-let sectorShiftAnim = 0;
 let bigEventNode = null;
 let bigEventNodeKey = '';
 let bigEventShots = 0;
@@ -3565,131 +4719,6 @@ async function loadBigEventData() {
   await loadMechanismStructures();
 }
 
-async function loadMechanismStructures() {
-  if (mechanismStructuresLoaded) return;
-  mechanismStructuresLoaded = true;
-  try {
-    mechanismStructures = await (await fetch('./data/mechanism_structures.json', { cache: 'no-store' })).json();
-  } catch (error) {
-    mechanismStructures = null;
-  }
-}
-
-function rebuildMechanismLabels() {
-  for (const item of mechanismLabels) item.div.remove();
-  mechanismLabels.length = 0;
-  const entry = mechanismStructures?.maps?.[MAP];
-  const structures = (entry?.structures || []).filter((s) => (s.explode || s.eventVolume || s.health) && Array.isArray(s.positions) && s.positions.length);
-  for (const structure of structures) {
-    const explode = structure.explode;
-    const text = explode
-      ? `${structure.kind || '机制结构'} · 爆炸 ${(Number(explode.radiusCm) / 100).toFixed(1)}m · 伤害 ${explode.damage}`
-      : `${structure.kind || '机制结构'} · 事件伤害 ${structure.eventVolume?.damageDistanceMap_cm?.[0]?.[1] ?? 0}–${structure.eventVolume?.damageDistanceMap_cm?.at(-1)?.[1] ?? 0}`;
-    for (const [idx, p] of structure.positions.entries()) {
-      const div = document.createElement('div');
-      div.className = 'plabel';
-      const tag = structure.labels?.[idx] || structure.kind || '机制结构';
-      div.textContent = `${tag} · ${explode ? `爆炸 ${(Number(explode.radiusCm) / 100).toFixed(1)}m · 伤害 ${explode.damage}` : `事件伤害 ${text.split('事件伤害 ')[1] || '—'}`}`;
-      div.style.color = '#ff9a5c';
-      div.dataset.hidden = '1';
-      document.getElementById('labels').appendChild(div);
-      mechanismLabels.push({ div, pos: new THREE.Vector3(p[0], p[1] + 8, p[2]) });
-    }
-  }
-  showMechanismLabels = false;
-  const btn = document.getElementById('tMechLabels');
-  if (btn) {
-    btn.classList.remove('on');
-    btn.textContent = structures.length ? `参数标签 (${mechanismLabels.length})` : '参数标签';
-  }
-  for (const { div } of mechanismLabels) div.dataset.hidden = '1';
-}
-
-document.getElementById('tMechLabels')?.addEventListener('click', () => {
-  showMechanismLabels = !showMechanismLabels;
-  const btn = document.getElementById('tMechLabels');
-  if (btn) btn.classList.toggle('on', showMechanismLabels);
-  for (const { div } of mechanismLabels) div.dataset.hidden = showMechanismLabels ? '' : '1';
-});
-
-function rebuildOilBlastVolumes() {
-  while (oilBlastGroup.children.length) {
-    const child = oilBlastGroup.children.pop();
-    child.geometry?.dispose?.();
-    if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose?.());
-    else child.material?.dispose?.();
-  }
-  const entry = mechanismStructures?.maps?.[MAP];
-  if (!entry || !bigEventModeKey()) {
-    oilBlastGroup.visible = false;
-    return;
-  }
-  const addDisc = (x, y, z, radiusM, color, opacity) => {
-    const geo = new THREE.CircleGeometry(radiusM, 72);
-    const mat = new THREE.MeshBasicMaterial({
-      color, transparent: true, opacity, side: THREE.DoubleSide,
-      depthWrite: false, depthTest: false,
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, y + 1.2, z);
-    mesh.renderOrder = 14;
-    oilBlastGroup.add(mesh);
-  };
-  const addRing = (x, y, z, radiusM, color) => {
-    const geo = new THREE.RingGeometry(Math.max(0.05, radiusM - 0.35), radiusM + 0.35, 72);
-    const mat = new THREE.MeshBasicMaterial({
-      color, transparent: true, opacity: 0.95, side: THREE.DoubleSide,
-      depthWrite: false, depthTest: false,
-    });
-    const ring = new THREE.Mesh(geo, mat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(x, y + 1.35, z);
-    ring.renderOrder = 15;
-    oilBlastGroup.add(ring);
-  };
-  for (const s of entry.structures || []) {
-    if (!Array.isArray(s.positions) || !s.positions.length) continue;
-    const volumes = [];
-    if (s.explode?.radiusCm) {
-      volumes.push({ r: Number(s.explode.radiusCm) / 100, color: 0xff5a3c, opacity: 0.10 });
-      if (s.explode.fullRadiusCm) volumes.push({ r: Number(s.explode.fullRadiusCm) / 100, color: 0xffb05a, opacity: 0.16 });
-    }
-    if (s.eventVolume?.damageDistanceMap_cm) {
-      for (const pair of s.eventVolume.damageDistanceMap_cm) {
-        const r = Number(pair[0]) / 100;
-        if (!(r > 0)) continue;
-        volumes.push({ r, color: r <= 30 ? 0xff5a3c : 0xffb05a, opacity: r <= 30 ? 0.12 : 0.06 });
-      }
-    }
-    for (const pos of s.positions) {
-      for (const v of volumes) {
-        addDisc(pos[0], pos[1], pos[2], v.r, v.color, v.opacity);
-        addRing(pos[0], pos[1], pos[2], v.r, v.color);
-      }
-    }
-  }
-  oilBlastGroup.visible = false;
-  const btn = document.getElementById('tOilBlast');
-  if (btn) btn.classList.remove('on');
-}
-
-document.getElementById('tOilBlast')?.addEventListener('click', () => {
-  if (!oilBlastGroup.children.length) return;
-  oilBlastGroup.visible = !oilBlastGroup.visible;
-  document.getElementById('tOilBlast')?.classList.toggle('on', oilBlastGroup.visible);
-});
-
-async function loadSectorTransformData() {
-  if (sectorTransformLoaded) return;
-  sectorTransformLoaded = true;
-  try {
-    sectorTransformData = await (await fetch('./data/big_event_point_changes.json', { cache: 'no-store' })).json();
-  } catch (error) {
-    sectorTransformData = null;
-  }
-}
-
 /* 提示性质的大事件机制（风暴眼/断层的天气、余震的地震）：可选文件，缺失时忽略 */
 async function loadBigEventMechanics() {
   if (bigEventMechanicsLoaded) return;
@@ -3701,77 +4730,163 @@ async function loadBigEventMechanics() {
   }
 }
 
-function bigEventModeKey() {
-  if (IS_TDM || IS_CONQUEST) return null;
-  return IS_ASSAULT ? 'assault' : 'commander';
-}
-
-function currentBigEvent() {
-  const modeKey = bigEventModeKey();
-  if (!modeKey || !bigEventData?.maps) return null;
-  const entry = bigEventData.maps[MAP];
-  if (!entry) return null;
-  const mode = entry.modes?.[modeKey];
-  const scripted = mode?.scripted === true;
-  if (!mode || (!scripted && (!(mode.hp > 0) || !(mode.missileWeight > 0)))) return null;
-  return { entry, mode, modeKey, scripted };
-}
-
-/* 提示性质的大事件机制条目（风暴眼/断层天气、余震地震）；没有数值模拟 */
-function currentBigEventMechanic() {
-  const modeKey = bigEventModeKey();
-  if (!modeKey || !bigEventMechanics?.maps) return null;
-  return bigEventMechanics.maps[MAP] || null;
-}
-
-/* 据点变换：占领完成后进入的变更进度条（普通/攻防用 SectorTransTime，胜者为王用 CommanderSectorTransTime） */
-function currentSectorShift() {
-  if (!bigEventModeKey() || !sectorTransformData?.maps) return null;
-  const entry = sectorTransformData.maps[MAP];
-  if (!entry?.changes?.length) return null;
-  return { entry };
-}
-
-function currentMechanismStructures() {
-  if (!bigEventModeKey() || !mechanismStructures?.maps) return null;
-  return mechanismStructures.maps[MAP] || null;
-}
-
-function cancelSectorShiftAnim() {
-  sectorShiftAnim++;
-}
-
-function renderSectorShift(shift) {
-  const box = document.getElementById('beSectorShift');
-  if (!box) return;
-  const entry = shift.entry;
-  const name = document.getElementById('beSectorName');
-  if (name) name.textContent = `大事件据点变换 · ${entry.name || MAP}`;
-  const sub = document.getElementById('beSectorSub');
-  if (sub) sub.textContent = entry.event || '大事件';
-  const summary = document.getElementById('beSectorSummary');
-  if (summary) {
-    summary.textContent = '这里只列大事件期间发生的据点变换；常规阶段过渡不在此列，游戏内也不显示这个进度条的剩余时间。';
+async function loadSectorTransformData() {
+  if (sectorTransformLoaded) return;
+  sectorTransformLoaded = true;
+  try {
+    sectorTransformData = await (await fetch('./data/big_event_point_changes.json', { cache: 'no-store' })).json();
+  } catch (error) {
+    sectorTransformData = null;
   }
-  const table = document.getElementById('beSectorTable');
-  if (table) {
-    const header = '<tr><td>阶段</td><td>大事件分支</td><td>据点变化</td><td>持续时间</td><td>说明</td></tr>';
-    table.innerHTML = header + entry.changes.map((s) => {
-      const from = (s.from || []).join(' / ') || '—';
-      const to = (s.to || []).join(' / ') || '—';
-      return `<tr><td>${bigEventEscapeHtml(s.phase || '—')}</td>` +
-        `<td>${bigEventEscapeHtml(s.branch || '大事件')}</td>` +
-        `<td>${bigEventEscapeHtml(from)} → ${bigEventEscapeHtml(to)}</td>` +
-        `<td>${bigEventEscapeHtml(s.duration || '—')}</td>` +
-        `<td>${bigEventEscapeHtml(s.text || '')}</td></tr>`;
-    }).join('');
-    table.hidden = !entry.changes.length;
+}
+
+async function loadMechanismStructures() {
+  if (mechanismStructuresLoaded) return;
+  mechanismStructuresLoaded = true;
+  try {
+    mechanismStructures = await (await fetch('./data/mechanism_structures.json', { cache: 'no-store' })).json();
+  } catch (error) {
+    mechanismStructures = null;
   }
-  const stageRow = document.getElementById('beSectorStage')?.closest('.beSimRow');
-  if (stageRow) stageRow.hidden = true;
-  const bar = document.querySelector('#beSectorShift .beBarWrap');
-  if (bar) bar.hidden = true;
-  box.hidden = false;
+}
+
+const blastVisibility = new Set();
+const blastMeshes = new Map();
+
+function mechanismInstances(entry) {
+  const out = [];
+  for (const [si, s] of (entry?.structures || []).entries()) {
+    if (!(s.mechanic || s.explode || s.eventVolume || s.health) || !Array.isArray(s.positions)) continue;
+    const base = s.kind || '机制结构';
+    for (const [pi, pos] of s.positions.entries()) {
+      const name = s.positions.length > 1 ? `${base} ${pi + 1}` : base;
+      const segments = [];
+      if (s.explode?.radiusCm) {
+        segments.push({ label: `${(Number(s.explode.radiusCm) / 100).toFixed(0)}m`, radius: Number(s.explode.radiusCm) / 100, kind: 'explode' });
+        if (s.explode.fullRadiusCm) segments.push({ label: `${(Number(s.explode.fullRadiusCm) / 100).toFixed(0)}m`, radius: Number(s.explode.fullRadiusCm) / 100, kind: 'explode' });
+      }
+      if (s.eventVolume?.damageDistanceMap_cm) {
+        const ext = s.eventVolume.boxExtentCm;
+        for (const pair of s.eventVolume.damageDistanceMap_cm) {
+          const r = Number(pair[0]) / 100;
+          if (r > 0) segments.push({
+            label: `${r.toFixed(0)}m`,
+            radius: r,
+            kind: 'event',
+            box: ext ? { hx: Number(ext[0]) / 100, hy: Number(ext[1]) / 100, hz: Number(ext[2]) / 100 } : null,
+          });
+        }
+      }
+      segments.forEach((seg, gi) => {
+        seg.key = `${si}:${pi}:${gi}`;
+        seg.color = seg.radius <= 30 ? 0xff5a3c : 0xffb05a;
+        seg.opacity = seg.radius <= 30 ? 0.16 : 0.09;
+      });
+      out.push({ si, pi, pos, name, segments, structure: s });
+    }
+  }
+  return out;
+}
+
+function rebuildMechanismLabels() {
+  for (const item of mechanismLabels) item.div.remove();
+  mechanismLabels.length = 0;
+  const entry = mechanismStructures?.maps?.[MAP];
+  const instances = mechanismInstances(entry);
+  for (const inst of instances) {
+    const div = document.createElement('div');
+    div.className = 'plabel';
+    div.textContent = inst.name;
+    div.style.color = '#ff9a5c';
+    div.dataset.hidden = '1';
+    document.getElementById('labels').appendChild(div);
+    mechanismLabels.push({ div, pos: new THREE.Vector3(inst.pos[0], inst.pos[1] + 8, inst.pos[2]) });
+  }
+  showMechanismLabels = false;
+  const btn = document.getElementById('tMechLabels');
+  if (btn) {
+    btn.classList.remove('on');
+    btn.textContent = instances.length ? `参数标签 (${instances.length})` : '参数标签';
+  }
+  for (const { div } of mechanismLabels) div.dataset.hidden = '1';
+}
+
+document.getElementById('tMechLabels')?.addEventListener('click', () => {
+  showMechanismLabels = !showMechanismLabels;
+  const btn = document.getElementById('tMechLabels');
+  if (btn) btn.classList.toggle('on', showMechanismLabels);
+  for (const { div } of mechanismLabels) div.dataset.hidden = showMechanismLabels ? '' : '1';
+});
+
+function applyBlastVisibility() {
+  for (const [key, meshes] of blastMeshes) {
+    const on = blastVisibility.has(key);
+    for (const mesh of meshes) mesh.visible = on;
+  }
+  oilBlastGroup.visible = [...blastMeshes.keys()].some((key) => blastVisibility.has(key));
+}
+
+function rebuildOilBlastVolumes() {
+  while (oilBlastGroup.children.length) {
+    const child = oilBlastGroup.children.pop();
+    child.geometry?.dispose?.();
+    if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose?.());
+    else child.material?.dispose?.();
+  }
+  blastMeshes.clear();
+  const entry = mechanismStructures?.maps?.[MAP];
+  if (!entry || !bigEventModeKey()) {
+    oilBlastGroup.visible = false;
+    return;
+  }
+  for (const inst of mechanismInstances(entry)) {
+    for (const seg of inst.segments) {
+      const meshes = [];
+      const x = inst.pos[0], y = inst.pos[1], z = inst.pos[2];
+      const center = new THREE.Vector3(x, y + 3, z);
+      const geo = new THREE.SphereGeometry(seg.radius, 32, 16);
+      const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        color: seg.color, transparent: true, opacity: seg.opacity, side: THREE.DoubleSide,
+        depthWrite: false, depthTest: false,
+      }));
+      fill.position.copy(center);
+      fill.renderOrder = 14;
+      const edge = Math.max(0.35, seg.radius * 0.012);
+      const ringGeo = new THREE.RingGeometry(Math.max(0.08, seg.radius - edge), seg.radius + edge, 96);
+      const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
+        color: seg.color, transparent: true, opacity: 0.9, side: THREE.DoubleSide,
+        depthWrite: false, depthTest: false,
+      }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.copy(center);
+      ring.renderOrder = 15;
+      oilBlastGroup.add(fill, ring);
+      meshes.push(fill, ring);
+      const addVerticalRing = (rotY) => {
+        const pts = [];
+        for (let i = 0; i < 96; i++) {
+          const a = (i / 96) * Math.PI * 2;
+          pts.push(new THREE.Vector3(Math.cos(a) * seg.radius, Math.sin(a) * seg.radius, 0));
+        }
+        const line = new THREE.LineLoop(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: seg.color, transparent: true, opacity: 0.5, depthTest: false }),
+        );
+        line.position.copy(center);
+        line.rotation.y = rotY;
+        line.renderOrder = 16;
+        oilBlastGroup.add(line);
+        meshes.push(line);
+      };
+      addVerticalRing(0);
+      addVerticalRing(Math.PI / 2);
+      meshes.forEach((m) => { m.visible = false; });
+      blastMeshes.set(seg.key, meshes);
+    }
+  }
+  blastVisibility.clear();
+  oilBlastGroup.visible = false;
+  if (typeof applySceneCut === 'function') applySceneCut();
 }
 
 function renderMechanismStructures(entry) {
@@ -3799,7 +4914,101 @@ function renderMechanismStructures(entry) {
       .join('');
     table.hidden = !params.length;
   }
+
+  const controls = document.getElementById('beBlastControls');
+  if (controls) {
+    const instances = mechanismInstances(entry);
+    controls.innerHTML = instances.map((inst) => {
+      const buttons = inst.segments.map((seg) => (
+        `<button class="beBlastBtn" data-blast-key="${seg.key}">${bigEventEscapeHtml(seg.label)}</button>`
+      )).join('');
+      return buttons ? `<div class="beBlastGroup"><div class="beBlastName">${bigEventEscapeHtml(inst.name)}</div>` +
+        `<div class="beBlastButtons">${buttons}</div></div>` : '';
+    }).join('');
+    controls.onclick = (event) => {
+      const btn = event.target.closest('[data-blast-key]');
+      if (!btn) return;
+      const key = btn.dataset.blastKey;
+      if (blastVisibility.has(key)) blastVisibility.delete(key);
+      else blastVisibility.add(key);
+      btn.classList.toggle('on', blastVisibility.has(key));
+      applyBlastVisibility();
+    };
+  }
   box.hidden = !rows.length;
+}
+
+function bigEventModeKey() {
+  if (IS_TDM || IS_CONQUEST) return null;
+  return IS_ASSAULT ? 'assault' : 'commander';
+}
+
+function currentBigEvent() {
+  const modeKey = bigEventModeKey();
+  if (!modeKey || !bigEventData?.maps) return null;
+  const entry = bigEventData.maps[MAP];
+  if (!entry) return null;
+  const mode = entry.modes?.[modeKey];
+  const scripted = mode?.scripted === true;
+  if (!mode || (!scripted && (!(mode.hp > 0) || !(mode.missileWeight > 0)))) return null;
+  return { entry, mode, modeKey, scripted };
+}
+
+/* 提示性质的大事件机制条目（风暴眼/断层天气、余震地震）；没有数值模拟 */
+function currentBigEventMechanic() {
+  const modeKey = bigEventModeKey();
+  if (!modeKey || !bigEventMechanics?.maps) return null;
+  return bigEventMechanics.maps[MAP] || null;
+}
+
+/* 据点变换：大事件期间的据点变化；过渡时间取关卡事件序列 EventDuration（不是攻防阶段 SectorTransTime） */
+function currentSectorShift() {
+  if (!bigEventModeKey() || !sectorTransformData?.maps) return null;
+  const entry = sectorTransformData.maps[MAP];
+  if (!entry?.changes?.length) return null;
+  return { entry };
+}
+
+function currentMechanismStructures() {
+  if (!bigEventModeKey() || !mechanismStructures?.maps) return null;
+  return mechanismStructures.maps[MAP] || null;
+}
+
+function cancelSectorShiftAnim() {
+  sectorShiftAnim++;
+}
+
+function renderSectorShift(shift) {
+  const box = document.getElementById('beSectorShift');
+  if (!box) return;
+  const entry = shift.entry;
+  const name = document.getElementById('beSectorName');
+  if (name) name.textContent = `大事件据点变换 · ${entry.name || MAP}`;
+  const sub = document.getElementById('beSectorSub');
+  if (sub) sub.textContent = entry.event || '大事件';
+  const summary = document.getElementById('beSectorSummary');
+  if (summary) {
+    summary.textContent = '只列大事件期间的据点变换；据点过渡时间取关卡事件序列 EventDuration（Iceland 35 / Cracked 20 / Gibraltar 15 / Collapse 42 / Colosseum 35 / Skyline 100 秒），不是攻防阶段的 SectorTransTime。游戏内不显示该进度条的剩余时间。';
+  }
+  const table = document.getElementById('beSectorTable');
+  if (table) {
+    const header = '<tr><td>阶段</td><td>大事件分支</td><td>据点变化</td><td>据点过渡时间</td><td>说明</td></tr>';
+    table.innerHTML = header + entry.changes.map((s) => {
+      const from = (s.from || []).join(' / ') || '—';
+      const to = (s.to || []).join(' / ') || '—';
+      return `<tr><td>${bigEventEscapeHtml(s.phase || '—')}</td>` +
+        `<td>${bigEventEscapeHtml(s.branch || '大事件')}</td>` +
+        `<td>${bigEventEscapeHtml(from)} → ${bigEventEscapeHtml(to)}</td>` +
+        `<td>${bigEventEscapeHtml(s.duration || '—')}</td>` +
+        `<td>${bigEventEscapeHtml(s.text || '')}</td></tr>`;
+    }).join('');
+    table.hidden = !entry.changes.length;
+  }
+  const stageRow = document.getElementById('beSectorStage')?.closest('.beSimRow');
+  if (stageRow) stageRow.hidden = true;
+  const bar = document.querySelector('#beSectorShift .beBarWrap');
+  if (bar) bar.hidden = true;
+  box.hidden = false;
 }
 
 function disposeBigEventNode() {
@@ -3994,6 +5203,7 @@ function updateBigEventPanel() {
   const structBox = document.getElementById('beStructures');
   if (structures) renderMechanismStructures(structures);
   else if (structBox) structBox.hidden = true;
+  if (!structures) oilBlastGroup.visible = false;
   const missilePanel = document.getElementById('beMissilePanel');
   if (missilePanel) missilePanel.hidden = !view;
   const mechPanel = document.getElementById('beMechanics');
@@ -4027,11 +5237,15 @@ function updateBigEventPanel() {
     : '<span class="beBlocked">被屏蔽（本图炮兵齐射不计数）</span>';
   const table = document.getElementById('beTable');
   if (table) {
+    const durationText = entry.eventDurationSec
+      ? `${entry.eventDurationSec} 秒（事件序列）`
+      : '—';
     table.innerHTML = [
       ['事件血量', `${mode.hp} 点`],
       ['制导导弹', `${mode.missileWeight} 点/发 · 共 ${mode.missileShots} 发`],
       ['炮兵齐射', artilleryText],
       ['判定区', sizeText],
+      ['大事件总时长', durationText],
     ].map(([key, value]) => `<tr><td>${key}</td><td>${value}</td></tr>`).join('');
   }
   const artilleryRow = document.getElementById('beArtilleryRow');
@@ -4171,6 +5385,8 @@ function bigEventState() {
     artilleryAllowed: (view?.mode?.artilleryWeight || 0) > 0,
     artilleryWeight: view?.mode?.artilleryWeight || 0,
     artilleryRounds: view?.mode?.artilleryRounds || 0,
+    eventDurationSec: view?.entry?.eventDurationSec || null,
+    postEvent: view?.entry?.postEvent || null,
     shots: bigEventShots,
     rounds: bigEventRounds,
     volumeOn: bigEventVolumeOn,
@@ -4279,6 +5495,7 @@ function prepareAreas(areas) {
       if (hit && hit.role === 'appendix') area.subkind = 'appendix';
       if (hit && hit.role === 'hidden') area.subkind = 'hidden';
     }
+    if (MAP === 'Collapse' && area.kind === 'sector' && area.label === 'S5') area.eventOnly = true;
     kept.push(area);
   }
   return kept;
@@ -5154,6 +6371,12 @@ function hideAllEventOverlays() {
 }
 
 function clearStageUi() {
+  if (MAP === 'Collapse') {
+    ++collapseRevision;
+    collapseLayout = '';
+    collapseGasBroken = false;
+    applyCollapseVisibility();
+  }
   activePhase = null;
   stageFilter = 'all';
   for (const [id, key] of [['tObj', 'objective'], ['tSector', 'sector'], ['tBase', 'base']]) {
@@ -6521,10 +7744,22 @@ function applyTdmWorldContext() {
   for (const item of areaNodes) item.node.visible = false;
 }
 
+fsrToggle.disabled = !renderer.capabilities.isWebGL2;
+if (fsrToggle.disabled) fsrToggle.checked = false;
+fsrToggle.addEventListener('change', () => {
+  saveStored('df_fsr1',fsrToggle.checked ? '1' : '0');
+  resize();
+});
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  renderer.setPixelRatio(Math.min(profile.pr * renderScale, 4));
+  const active = fsrActive();
+  if (!active) releaseFsr();
+  document.getElementById('fsrStatus').textContent = fsrToggle.disabled ? '需 WebGL 2'
+    : active ? Number((renderScale*100).toFixed(2))+'% → '+Number((fsrOutputScale()*100).toFixed(2))+'%' : '关闭';
+  const ratio=active ? profile.pr*fsrOutputScale() : Math.min(profile.pr*renderScale,4);
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
   renderer.setSize(w, h, false);
+  document.getElementById("g-res").textContent = String(canvas.width) + " × " + canvas.height;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   layoutMarkFloat();
@@ -6541,7 +7776,7 @@ function applyProfile() {
   profile = { ...PROFILES[gpuTier] };
   resize();
   document.getElementById('g-res').textContent =
-    `${Math.round(canvas.clientWidth * profile.pr * renderScale)} × ${Math.round(canvas.clientHeight * profile.pr * renderScale)}`;
+    `${canvas.width} × ${canvas.height}`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -7068,6 +8303,8 @@ async function run() {
   terrainData = t;
   minimapCfg = manifest.minimap || null;
   scene.add(terrain);
+  terrainCutCap = buildTerrainCutCap(t);
+  if (terrainCutCap) scene.add(terrainCutCap);
   await loadTerrainCarve();
   await Promise.all([loadTerrainAlbedo(), loadTerrainLayeredGround(ground)]);
   if (manifest.seaLevel != null) {
@@ -7100,7 +8337,7 @@ async function run() {
     number.addEventListener('change', () => setSeaLevel(number.value));
     updateSeaLevelForStage = () => {
       const stage = activePhase && activePhase.stage != null ? activePhase.stage : stageFilter;
-      const raised = String(stage) !== 'all' && Number(stage) >= 4;
+      const raised = MAP === 'Skyline' ? skyActive.has('WaveAfter') : String(stage) !== 'all' && Number(stage) >= 4;
       setSeaLevel(raised ? eventSea : baseSea);
     };
     setSeaLevel(baseSea);
@@ -7134,6 +8371,7 @@ async function run() {
         float horizon = exp(-abs(vSkyDirection.y) * 12.0);
         color += mix(vec3(0.0), bottom, horizon * 0.16);
         gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
       }`
   });
   sky = new THREE.Mesh(skyGeo, skyMat);
@@ -7144,6 +8382,20 @@ async function run() {
     applySkyPreset(event.target.value);
     saveStored('df_tactical_sky', event.target.value);
   });
+  initGameLook();
+  {
+    const lookParam = PAGE_PARAMS.get('look');
+    const storedLook = loadStored('df_tactical_game_lut', '');
+    setGameLookEnabled(lookParam != null ? lookParam === '1' : storedLook === '1', false);
+    const styleParam = PAGE_PARAMS.get('style');
+    const storedStyle = loadStored('df_tactical_image_style', 'realistic');
+    setImageStyle(styleParam || storedStyle, false);
+    const checkbox = document.getElementById('gameLut');
+    if (checkbox) checkbox.addEventListener('change', (event) => setGameLookEnabled(event.target.checked));
+    const styleSelect = document.getElementById('imageStyle');
+    if (styleSelect) styleSelect.addEventListener('change', (event) => setImageStyle(event.target.value));
+
+  }
 
   const w = (t.nx - 1) * t.stepX, d = (t.ny - 1) * t.stepY;
   centre.set(t.originX + w / 2, 20, t.originY + d / 2);
@@ -7211,12 +8463,12 @@ async function run() {
   // 加载完成后立刻出图一次，避免无头截图抓到只有地形的中间帧
   resize();
   controls.update();
-  renderer.render(scene, camera);
+  renderScene();
   // 切面页处于激活状态时，换图后重新量高度范围并把裁剪材质挂到新场景。
   if (activeTab === 'cut') cutOpen();
-  requestAnimationFrame(() => { controls.update(); renderer.render(scene, camera); });
+  requestAnimationFrame(() => { controls.update(); renderScene(); });
   // 截图模式：定时补一帧，避免无头浏览器只截到中间帧
-  if (earlyParams.get('shot')) setInterval(() => { controls.update(); renderer.render(scene, camera); }, 150);
+  if (earlyParams.get('shot')) setInterval(() => { controls.update(); renderScene(); }, 150);
 }
 
 function captureViewState() {
@@ -7355,7 +8607,10 @@ async function applyModeState({ initial = false, previousMode = null } = {}) {
   if (vehicleOverlayGroup) vehicleOverlayGroup.visible = spawnVisible;
   updateSeaLevelForStage();
 
-  if (IS_TDM) {
+  if (MAP === 'Skyline') {
+    await skyUpdate();
+    if (IS_TDM && !initial) applyView('top');
+  } else if (IS_TDM) {
     await loadTdmOriginalScene();
     if (!initial) applyView('top');
   } else if (phasePlan) {
@@ -7389,7 +8644,7 @@ async function applyModeState({ initial = false, previousMode = null } = {}) {
   layoutMarkFloat();
   resize();
   controls.update();
-  renderer.render(scene, camera);
+  renderScene();
 }
 
 async function switchMode(newMode) {
@@ -7760,14 +9015,19 @@ function buildCapturePanel(areas) {
         || a.displayName || '—';
       const occText = factorText(cap.anchor?.camp0OccupySpeedFactor);
       const defText = factorText(cap.anchor?.camp1OccupySpeedFactor);
+      const hold = cap.anchor?.holdDefenseTime ?? cap.objective?.holdDefenseTime
+        ?? (captureData?.objectives || []).find((o) => String(o.icon) === String(src))?.holdDefenseTime;
+      const holdText = hold === null || hold === undefined || hold === ''
+        ? '—' : `${Number(hold)} 秒`;
       return `<tr data-src="${src}" class="capRow">
         <td>${areaLabelText(a)}</td>
         <td>${name}</td>
         <td>${occText}</td>
-        <td>${defText}</td></tr>`;
+        <td>${defText}</td>
+        <td>${holdText}</td></tr>`;
     }).join('');
   document.getElementById('capList').innerHTML =
-    `<tr><td>据点</td><td>名称</td><td>攻方倍率</td><td>守方倍率</td></tr>` + rows;
+    `<tr><td>据点</td><td>名称</td><td>攻方倍率</td><td>守方倍率</td><td>驻守时间</td></tr>` + rows;
 
   const legend = document.getElementById('capLegend');
   if (captureConfig) {
@@ -7783,6 +9043,7 @@ function buildCapturePanel(areas) {
       `基础耗时：${base}`,
       '计算：攻/守人数 × 位置倍率 × 据点倍率 → 净人数；再按基础曲线计时。',
       `守方倍率：${defCount ? `${defCount} 个据点有 Camp1 配置` : '本模式未配置，按 1.0'}`,
+      '驻守时间：关卡 BP_BattleSectorAnchor.HoldDefenseTime（附属据点/特殊据点配置）；「—」为未配置。',
 
     ].join('\n');
   } else {
@@ -9428,13 +10689,14 @@ for (const [button, kind] of [['tObj', 'objective'], ['tSector', 'sector'], ['tB
     applyAreaVisibility();
   });
 }
-function onStageButtonClick(event) {
+async function onStageButtonClick(event) {
   const button = event.target.closest?.('button');
   if (!button || !button.dataset) return;
   // 切换阶段前先把当前阶段的标点写回方案
   syncMarks();
   const phaseId = button.dataset.phase;
   const stage = button.dataset.stage;
+  if (MAP === 'Skyline' && stage && !(await skyUpdate(stage))) return;
   if (phaseId && phasePlan) {
     const phase = phasePlan.phases.find((p) => p.id === phaseId) || null;
     if (!phase) return;
@@ -9524,12 +10786,18 @@ document.getElementById('tVolumes3d')?.addEventListener('click', () => {
 document.getElementById('tBlackZone')?.addEventListener('click', () => {
   setBlackZone(!blackZoneEnabled);
 });
-document.getElementById('renderScale').addEventListener('input', (event) => {
-  renderScale = Number(event.target.value) / 100;
-  saveStored('df_tactical_render_scale', renderScale);
-  resize();
-  document.getElementById('g-res').textContent =
-    `${Math.round(canvas.clientWidth * profile.pr * renderScale)} × ${Math.round(canvas.clientHeight * profile.pr * renderScale)}`;
+function syncPresets() {
+  for (const button of document.querySelectorAll('#scalePresets button'))
+    button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === renderScale * 100));
+}
+syncPresets();
+document.querySelectorAll('#scalePresets button').forEach((button) => {
+  button.addEventListener('click', () => {
+    renderScale = Number(button.dataset.scale) / 100;
+    saveStored(scaleKey, renderScale);
+    syncPresets();
+    resize();
+  });
 });
 document.getElementById('fpsCap').addEventListener('change', (event) => {
   fpsCap = Number(event.target.value);
@@ -12314,9 +13582,10 @@ function tick(now) {
       if (f > 0) camera.rotateZ(viewRoll * f);
     }
   }
+  if (MAP === 'Skyline' && skyPending.size && window.__mapReady) return;
   if (sky) sky.position.copy(camera.position);
   updateVehicleMarkIconScale();
-  renderer.render(scene, camera);
+  renderScene();
   updateMinimap();
   updateLabels();
   frames++; fpsAcc += dt;
@@ -12330,7 +13599,7 @@ function tick(now) {
     }
     document.getElementById('g-fps').textContent = lastFps ? lastFps + ' FPS' : '–';
     document.getElementById('g-res').textContent =
-      `${Math.round(canvas.clientWidth * profile.pr * renderScale)} × ${Math.round(canvas.clientHeight * profile.pr * renderScale)}`;
+      `${canvas.width} × ${canvas.height}`;
   }
 }
 
@@ -12396,6 +13665,7 @@ function cutOverlayRoots() {
     ...Object.values(areaGroups), volumes3dGroup, blackZoneGroup, spawnGroup, predGroup,
     vehicleMarkGroup, vehicleOverlayGroup, textLabelGroup, markGroup, rosterGroup,
     flightGroup, deviceGroup, ballisticMarkerGroup, fixedWeaponMarkerGroup, escortGroup,
+    oilBlastGroup,
   ];
   return [...new Set(roots.filter(Boolean))];
 }
@@ -12405,7 +13675,7 @@ function cutObjectClipped(object) {
   const buildings = new Set(cutBuildingRoots());
   const overlays = new Set(cutOverlayRoots());
   for (let node = object; node; node = node.parent) {
-    if (node === terrain) return !cutState.keepTerrain;
+    if (node === terrain || node === seaMesh) return !cutState.keepTerrain;
     if (buildings.has(node)) return !cutState.keepBuildings;
     if (overlays.has(node)) return cutState.cutGeometry;
   }
@@ -12472,16 +13742,28 @@ function cutSyncFilterUi() {
     : `${base}；边界、体积、标签不切。`;
 }
 
+function updateTerrainCutCap() {
+  if (!terrainCutCap) return;
+  const show = Boolean(cutState.on && !cutState.keepTerrain);
+  terrainCutCap.visible = show;
+  if (!show) return;
+  terrainCutCap.position.y = cutState.height + 0.02;
+  terrainCutCap.material.uniforms.uCutY.value = cutState.height;
+}
+
 function applySceneCut() {
   // 场景切面本身始终裁地形/建筑；「切除几何」额外裁边界/体积/标签等叠加几何。
   const active = Boolean(cutState.on);
   // 地形是自定义 shader 材质且只此一份：直接挂裁剪面，避免 clone 丢失 onBeforeCompile 导致纯色。
   cutApplyObject(terrain, active && !cutState.keepTerrain, false);
+  // 海面也归入地形裁剪：切面低于海平面时，海面不能继续盖住切口/封口。
+  cutApplyObject(seaMesh, active && !cutState.keepTerrain, false);
   const buildingsClip = active && !cutState.keepBuildings;
   for (const group of cutBuildingRoots()) cutApplyObject(group, buildingsClip);
   const overlayClip = active && cutState.cutGeometry;
   for (const group of cutOverlayRoots()) cutApplyObject(group, overlayClip);
   cutPlane.constant = active ? cutState.height : CUT_OFF_HEIGHT;
+  updateTerrainCutCap();
   cutSyncFilterUi();
   updateLabels();
 }
@@ -12661,6 +13943,7 @@ function cutApplyHeight(value) {
   cutState.height = Math.max(cutState.min, Math.min(cutState.max, numeric));
   if (!cutFineDragging) cutFineAnchor = null;
   if (cutState.on) cutPlane.constant = cutState.height;
+  updateTerrainCutCap();
   cutRender();
   updateLabels();
 }
@@ -12835,6 +14118,7 @@ window.__sceneCut = {
     cutGeometry: cutState.cutGeometry, keepTerrain: cutState.keepTerrain,
     keepBuildings: cutState.keepBuildings,
     localClipping: renderer.localClippingEnabled,
+    cap: Boolean(terrainCutCap?.visible),
   }),
 };
 

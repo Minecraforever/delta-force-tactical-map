@@ -74,7 +74,7 @@
           "to": [
             "B2"
           ],
-          "text": "B1 第 3 次拉闸：B1 据点永久消失，B 区只剩 B2；后续走 C1/C2、D1（单点）。",
+          "text": "B1 消失，B 区只剩 B2，随后打 C1/C2，无 D 阶段。",
           "duration": "30 秒（攻防）/ 15 秒（胜者为王）"
         },
         {
@@ -95,13 +95,13 @@
           "phase": "双楼叠加",
           "branch": "B1+B2",
           "from": [
-            "D1"
+            "B1",
+            "B2"
           ],
           "to": [
-            "D1",
-            "D2"
+            "C1/C2 或 D1/D2"
           ],
-          "text": "两次大震接续：D 阶段按最后生效布局；B2 后手为 D1/D2，B1 后手为 D1。",
+          "text": "按最后生效的布局进入一个终局阶段。B1 后手为 C1/C2，B2 后手为 D1/D2。",
           "duration": "30 秒（攻防）/ 15 秒（胜者为王）"
         }
       ]
@@ -123,6 +123,27 @@
           "duration": "30 秒（攻防）/ 15 秒（胜者为王）"
         }
       ]
+    },
+    "Skyline": {
+      "name": "天际港",
+      "event": "巨浪（海啸）",
+      "changes": [
+        {
+          "phase": "大事件",
+          "branch": "巨浪",
+          "from": [
+            "C1",
+            "C2"
+          ],
+          "to": [
+            "C3"
+          ],
+          "text": "巨浪触发后 C1/C2 消失、C3 天台点开启；C3 据守 5 分钟。",
+          "duration": "100 秒",
+          "source": "Dday_Breakthrough:BigEventAnchorChange.EventDuration=100.0（2026-12-10 热更 130→100；ActiveList [false,false,true]）"
+        }
+      ],
+      "durationSource": "Dday_Breakthrough:BigEventAnchorChange.EventDuration=100.0（2026-12-10 热更 130→100；ActiveList [false,false,true]）"
     }
   }
 }

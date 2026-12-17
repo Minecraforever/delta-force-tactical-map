@@ -459,16 +459,25 @@
         "当前只计入制导导弹：C 区成功命中 2 发触发巨浪。",
         "温压弹暂不计入：按用户口径，等实机测试确认后再接入。",
         "没有额外随机：第 1 发成功不触发，第 2 发成功必触发。",
-        "触发后系统播报，海啸淹没城市；C1/C2 消失，C3 天台点出现，攻方获得约 10 分钟。",
-        "2026-11-12 热修：事件持续时间 50→130 秒。"
+        "触发后系统播报，海啸淹没城市；C1/C2 消失，C3 天台点出现；大事件后 C3 据守 5 分钟（2026-12-10 热更由 7 分钟下调）。",
+        "2026-11-12 热修：事件持续时间 50→130 秒；2026-12-10 热更：130→100 秒，C3 据守 7→5 分钟，巡线鱼鹰改为倒计时剩余 2 分钟出现、血量 2500→1500。"
       ],
       "sources": [
         "Dday_Breakthrough:TsunamiWaveBigEventTrigger",
         "Dday_Breakthrough:BigEventAnchorChange",
         "LOC_MAPS_Dday:Dday_BigEventName=巨浪"
       ],
-      "eventDurationSec": 130,
-      "eventDurationPrevSec": 50
+      "eventDurationSec": 100,
+      "eventDurationPrevSec": 130,
+      "eventDurationSource": "Dday_Breakthrough:BigEventAnchorChange.EventDuration=100.0（2026-12-10 热更 130→100）",
+      "postEvent": {
+        "holdSec": 300,
+        "holdPrevSec": 420,
+        "holdLabel": "大事件后 C3 据守",
+        "ospreySpawnRemainingSec": 120,
+        "ospreyHp": 1500,
+        "source": "BP_SkylinePortGPActorQXY35.OvertimeTime=300（2026-12-10 热更 420→300）；SpawnOspreyTime=0.6 → 300×(1-0.6)=120 秒（倒计时剩余 2 分钟）；巡线鱼鹰血量 1500 为服务端生效值（客户端载具表仍 2500）"
+      }
     }
   }
 }
