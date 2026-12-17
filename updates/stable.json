@@ -57,37 +57,6 @@
           "delete": []
         }
       ]
-    },
-    "szu": {
-      "latest": "2026.11.15.1",
-      "patches": [
-        {
-          "from": "2026.11.05.1",
-          "to": "2026.11.12.1",
-          "assets": [
-            {
-              "name": "df-szu-2026.11.12.1-part01.zip",
-              "url": "https://raw.githubusercontent.com/Minecraforever/delta-force-tactical-map/main/updates/assets/df-szu-2026.11.12.1-part01.zip",
-              "size": 1166186,
-              "sha256": "0ab36b2888e45d22877343b97c32e6c6cf9d891476e33fb9cd908c1d4903d162"
-            }
-          ],
-          "delete": []
-        },
-        {
-          "from": "2026.11.12.1",
-          "to": "2026.11.15.1",
-          "assets": [
-            {
-              "name": "df-szu-2026.11.15.1-part01.zip",
-              "url": "https://raw.githubusercontent.com/Minecraforever/delta-force-tactical-map/main/updates/assets/df-szu-2026.11.15.1-part01.zip",
-              "size": 570040,
-              "sha256": "26519e91269115e579c02212a4ebff37efc5001a43f2483a1866798e1c83b146"
-            }
-          ],
-          "delete": []
-        }
-      ]
     }
   }
 }
