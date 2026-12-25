@@ -11,9 +11,9 @@ export function createFieldSupport(options) {
     skills: $('fsSkills'),
     vehicleRow: $('fsVehicleRow'),
     vehicle: $('fsVehicle'),
-    azimuthRow: $('fsAzimuthRow'),
-    azimuth: $('fsAzimuth'),
-    azimuthV: $('fsAzimuthV'),
+    campRow: $('fsCampRow'),
+    camps: [$('fsAttack'), $('fsDefend')],
+    launchView: $('fsLaunchView'),
     zoneRow: $('fsZoneRow'),
     zoneRange: $('fsZoneRange'),
     zoneFull: $('fsZoneFull'),
@@ -41,7 +41,9 @@ export function createFieldSupport(options) {
     duration: 20,
     vehicleId: null,
     vehicleLoading: false,
-    azimuth: 315,
+    camp: 0,
+    bearing: null,
+    target: null,
   };
   const zoneDefaults = {
     guided: { a: false, b: false, c: false },
@@ -224,7 +226,10 @@ export function createFieldSupport(options) {
     });
   }
 
+  let launchPoint = null;
   function clearGroup() {
+    launchPoint = null;
+    ui.launchView.disabled = true;
     buildToken++;
     for (const child of [...group.children]) {
       group.remove(child);
@@ -504,26 +509,140 @@ export function createFieldSupport(options) {
     return { root, ring, puff };
   }
 
-  function addTrajectory(delivery, impactTime, accent, withShell = true) {
-    const distance = delivery.fireDistance || 1000;
-    const height = delivery.fireHeight || 1500;
-    const azimuth = (state.azimuth % 360) * Math.PI / 180;
-    const dx = Math.cos(azimuth) * distance;
-    const dz = Math.sin(azimuth) * distance;
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(dx, height, dz),
-      new THREE.Vector3(dx * 0.22, height * 0.55, dz * 0.22),
-      new THREE.Vector3(0, 0, 0),
-    );
+  function syncDirection() {
+    const map = getMapCode();
+    const mode = getMode() === 'conquest' ? 'conquest' : 'breakthrough';
+    const pair = data.teamStarts?.[map]?.[mode];
+    const estimated = map === 'Shafted' && pair?.[1] === null;
+    const attack = pair?.[0];
+    // 贯穿防守方无根组件，按客户端空根分支使用零向量，待实机核验。
+    const defend = estimated ? [0, 0] : pair?.[1];
+    const dx = attack?.[0] - defend?.[0], dz = attack?.[1] - defend?.[1];
+    const valid = Number.isFinite(dx) && Number.isFinite(dz) && Math.hypot(dx,dz) > 0;
+    state.bearing = valid ? (Math.atan2(dz,dx) * 180 / Math.PI + 360 + state.camp * 180) % 360 : null;
+    ui.campRow.hidden = state.skill === 'vehicle';
+    ui.camps.forEach((button, i) => {
+      button.classList.toggle('on', i === state.camp);
+      button.setAttribute('aria-pressed', String(i === state.camp));
+      button.disabled = !valid;
+    });
+    ui.campRow.title = !valid ? '暂无投放方向' : estimated ? '贯穿防守起点缺失，来向为估算值' : '';
+  }
+
+  let sceneVersion = null, flightCache = null;
+  // 使用同一组投放参数生成中心参考线与每发弹体的完整曲线。
+  function plannedCurve(d, end) {
+    const angle = state.bearing * Math.PI / 180;
+    const dx = Math.cos(angle) * d.fireDistance, dz = Math.sin(angle) * d.fireDistance;
+    return new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(dx, d.fireHeight, dz).add(end),
+      new THREE.Vector3(dx * 0.22, d.fireHeight * 0.55, dz * 0.22).add(end), end);
+  }
+
+  function planFlights(skill) {
+    const d = skill.delivery;
+    if (!d || !Number.isFinite(state.bearing)) return [];
+    const key = [sceneVersion, state.skill, state.bearing, ...state.aim.toArray()].join('|');
+    if (flightCache?.key === key) return flightCache.flights;
+    const points = scatter(d.count, d.areaRadius, d.extraOffset, skillSeed(skill.id), d.count === 1);
+    const heights = impactSurfaceOffsets(points);
+    const curves = points.map(({x,z},i) => plannedCurve(d,
+      state.aim.clone().add(new THREE.Vector3(x, heights?.[i] ?? 0, z))));
+    // 温压弹保留原有穿透指定点逻辑，载具不走炮弹碰撞。
+    const stops = skill.kind === 'thermobaric' ? null : options.sweep?.(curves);
+    const flights = curves.map((curve,i) => {
+      const fraction = stops?.[i] ?? 1;
+      const start = (d.fireDelay || 0) + i * (d.fireInterval || 0);
+      const hit = curve.getPoint(fraction);
+      // de Casteljau 截取原曲线前段，不能用新落点重建整条曲线。
+      const control = curve.v0.clone().lerp(curve.v1, fraction);
+      // 同一次曲线分割的后半段，仅用于受阻后的参考线。
+      const remainingControl = fraction < 1 ? curve.v1.clone().lerp(curve.v2, fraction) : null;
+      return {start, hit, control, remainingControl, launch:curve.v0, blocked:fraction < 1,
+        impactTime:start + d.flyTime * fraction};
+    });
+    flightCache = {key, flights};
+    return flights;
+  }
+
+  function addGuide(curve, color, radius, spacing, name) {
+    // 以弧长均匀分段，用一份管线几何绘制虚线，远看也有可辨的宽度。
+    const count = Math.max(2, Math.min(180, Math.ceil(curve.getLength() / spacing)));
+    const sides = 6, steps = count * 3 - 1;
+    const geometry = new THREE.TubeGeometry(curve, steps, radius, sides, false);
+    const indices = geometry.index.array;
+    geometry.setIndex(Array.from(indices.filter((_, i) => Math.floor(i / (6 * sides)) % 3 !== 2)));
+    const guide = new THREE.Mesh(geometry, makeBasicMaterial(color, 0.93, THREE.FrontSide));
+    guide.name = name;
+    guide.renderOrder = 65;
+    group.add(guide);
+  }
+
+  function markLaunch(local) {
+    launchPoint = group.position.clone().add(local);
+    ui.launchView.disabled = false;
+    const canvas = document.createElement('canvas');
+    canvas.width = 288;
+    canvas.height = 120;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(8,25,42,0.94)';
+    ctx.strokeStyle = '#7ce6ff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(5, 4, 278, 78, 20);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e7fbff';
+    ctx.font = 'bold 44px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('投放起点', 144, 59);
+    ctx.beginPath();
+    ctx.arc(144, 103, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const pin = new THREE.Sprite(new THREE.SpriteMaterial({
+      map, transparent:true, sizeAttenuation:false, depthTest:false, depthWrite:false,
+    }));
+    pin.name = 'supportLaunch';
+    pin.center.set(0.5, 17 / 120);
+    pin.position.copy(local);
+    pin.scale.set(0.096, 0.04, 1);
+    pin.renderOrder = 90;
+    group.add(pin);
+  }
+
+  function addDropGuide(timing) {
+    const { vehicleStart, freeFallHeight } = timing;
+    const path = new THREE.LineCurve3(new THREE.Vector3(0,vehicleStart,0), new THREE.Vector3());
+    markLaunch(path.v1);
+    addGuide(path, 0xffd166, 0.23, 4.5, 'vehicleDescent');
+    addRing(2.1, 0.32, 0xffd166, 0.9, vehicleStart);
+    addRing(1.55, 0.28, 0xfff2c5, 0.9, freeFallHeight);
+    for (const height of [(vehicleStart + freeFallHeight) / 2, freeFallHeight / 2]) {
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.5, 12),
+        makeBasicMaterial(0xffda80, 0.96, THREE.FrontSide));
+      arrow.rotation.z = Math.PI;
+      arrow.position.y = height;
+      arrow.renderOrder = 66;
+      group.add(arrow);
+    }
+  }
+
+  function addTrajectory(curve, accent, reference = false) {
+    markLaunch(curve.v0);
+    const {x:dx,z:dz} = curve.v0;
     const arc = new THREE.Mesh(
       new THREE.TubeGeometry(curve, 64, 0.6, 6, false),
-      new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.52, depthTest: false }),
+      new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: reference ? 0.74 : 0.52, depthTest: !reference, depthWrite: false }),
     );
+    arc.name = reference ? 'salvoAxis' : 'flightPath';
     arc.renderOrder = 64;
     group.add(arc);
     const ground = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(dx, 0.7, dz), new THREE.Vector3(0, 0.7, 0),
+        new THREE.Vector3(dx, 0.7, dz), new THREE.Vector3(curve.v2.x, 0.7, curve.v2.z),
       ]),
       new THREE.LineDashedMaterial({
         color: accent, transparent: true, opacity: 0.55, dashSize: 18, gapSize: 12, depthTest: false,
@@ -537,13 +656,6 @@ export function createFieldSupport(options) {
     launch.position.set(dx, 0.75, dz);
     launch.renderOrder = 64;
     group.add(launch);
-    if (withShell) {
-      const shell = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd0a0 }));
-      shell.renderOrder = 67;
-      group.add(shell);
-      objects.missiles.push({ mesh: shell, curve, impactTime });
-    }
-    return curve;
   }
 
   function build() {
@@ -551,6 +663,11 @@ export function createFieldSupport(options) {
     if (!state.center) return;
     const skill = skills[state.skill];
     if (!skill) return;
+    sceneVersion = surfaceEpoch?.() ?? '';
+    state.center = state.aim.clone();
+    const flights = planFlights(skill);
+    state.blocked = flights.filter(f => f.blocked).length;
+    if (skill.kind === 'missile' && flights.length) state.center.copy(flights[0].hit);
     const cx = state.center.x;
     const cy = state.center.y;
     const cz = state.center.z;
@@ -576,7 +693,9 @@ export function createFieldSupport(options) {
     const count = delivery.count || 1;
     const impactTimes = [];
 
-    if (skill.kind === 'salvo') {
+    if (flights.length) {
+      impactTimes.push(...flights.map(f => f.impactTime));
+    } else if (skill.kind === 'salvo') {
       const first = (delivery.fireDelay || 0) + (delivery.flyTime || 0);
       const interval = delivery.fireInterval || 0;
       for (let i = 0; i < count; i++) impactTimes.push(first + i * interval);
@@ -590,6 +709,7 @@ export function createFieldSupport(options) {
       impactTimes.push(airDropTiming(air).total);
     }
 
+    state.hitTimes = impactTimes;
     // 范围圈：齐射/烟雾的覆盖范围（始终显示，不占用显示按钮）
     if ((skill.kind === 'salvo' || skill.kind === 'smoke') && delivery.areaRadius) {
       addDisc(delivery.areaRadius, tone(accent), 0.06, 0.25);
@@ -666,12 +786,10 @@ export function createFieldSupport(options) {
       addRing(8, 0.6, 0xffd166, 0.9, 0.3);
     }
 
-    // 落点散佈（空投只保留落区圈，中心不放爆炸标记）
-    const points = scatter(count, delivery.areaRadius, delivery.extraOffset, skillSeed(skill.id), missileLike);
+    const points = flights.length ? flights.map(f => f.hit.clone().sub(state.center))
+      : scatter(count, delivery.areaRadius, delivery.extraOffset, skillSeed(skill.id), missileLike);
     const salvoKillRadius = skill.kind === 'salvo' ? radiusForDamage(blast, 100) : 0;
-    const impactList = [];
-    // 炮兵齐射/区域烟雾：每发炮弹、每团烟幕落到各自正下方“最上方物体”表面（屋顶/平台/地形）
-    const impactOffsets = impactSurfaceOffsets(points);
+    const impactOffsets = flights.length ? points.map(p => p.y) : impactSurfaceOffsets(points);
     if (skill.kind !== 'airdrop') {
       for (let i = 0; i < points.length; i++) {
         const point = points[i];
@@ -710,30 +828,33 @@ export function createFieldSupport(options) {
         group.add(marker);
         const item = { mesh: marker, time: impactTimes[i] ?? 0, radius: blast.radius || 0 };
         objects.impacts.push(item);
-        impactList.push(item);
       }
     }
 
-    if (missileLike) {
-      addTrajectory(delivery, impactTimes[0] || 0, accent);
-    } else if (skill.kind === 'salvo') {
-      // 炮兵没有单发弹道模型，画一条代表性来袭弧线/方位线，仍可拖方位滑杆
-      addTrajectory(delivery, impactTimes[0] || 0, accent, false);
+    if (skill.kind === 'salvo' && flights.length) {
+      // 中心线不参与逐发碰撞，始终指向齐射的预定中心。
+      addTrajectory(plannedCurve(delivery, new THREE.Vector3()), accent, true);
     }
-
-    if (skill.kind === 'salvo') {
-      // 最近一发炮弹的下落标记；按时间轴取“正在落下”的一发
+    flights.forEach(({launch, control, remainingControl, hit, start, impactTime},i) => {
+      const local = point => point.clone().sub(state.center);
+      const curve = new THREE.QuadraticBezierCurve3(local(launch),local(control),local(hit));
+      if (i === 0 && skill.kind !== 'salvo') addTrajectory(curve, accent);
+      if (skill.kind === 'missile' && remainingControl) {
+        const end = local(state.aim);
+        const tail = new THREE.QuadraticBezierCurve3(local(hit), local(remainingControl), end);
+        addGuide(tail, 0xffe49b, 0.38, 6, 'guidedUnobstructed');
+        const target = addRing(2.4, 0.42, 0xffe49b, 0.98);
+        target.position.copy(end);
+        target.name = 'guidedAim';
+      }
       const shell = new THREE.Mesh(
-        new THREE.SphereGeometry(1.1, 10, 8),
-        new THREE.MeshBasicMaterial({ color: 0xffdf9a }),
+        new THREE.SphereGeometry(missileLike ? 1.6 : 1.1, 12, 10),
+        new THREE.MeshBasicMaterial({color: skill.kind === 'smoke' ? 0xd6dde6 : 0xffdf9a}),
       );
       shell.renderOrder = 67;
       group.add(shell);
-      objects.missiles.push({
-        mesh: shell, trail: null, startY: delivery.fireHeight || 600,
-        impactTime: impactTimes[0], multiple: true, impactTimes, points,
-      });
-    }
+      objects.missiles.push({mesh:shell,curve,start,impactTime});
+    });
 
     if (skill.kind === 'smoke' && zones.a) {
       const smokeInfo = skill.smoke || {};
@@ -783,6 +904,7 @@ export function createFieldSupport(options) {
 
       // 伞具：BP_Vehicle_AirDrop_New 的伞衣/伞绳/根环/绳缆，锚在载具上方 vehicleFallingHeight 处。
       const timing = airDropTiming(skill.airdrop || {});
+      addDropGuide(timing);
       const chuteAnchor = new THREE.Group();
       chuteAnchor.name = 'vehicleParachute';
       chuteAnchor.position.y = timing.vehicleOffset;
@@ -826,7 +948,12 @@ export function createFieldSupport(options) {
       ui.time.value = String(duration);
       ui.timeV.textContent = '全时段';
     }
+    if (!state.staticView) {
+      ui.time.value = String(state.t);
+      ui.timeV.textContent = state.t.toFixed(1) + ' s';
+    }
     applyTime(state.staticView ? duration : state.t);
+    renderParams();
   }
 
   function computeDuration(skill, impactTimes) {
@@ -840,9 +967,7 @@ export function createFieldSupport(options) {
 
   function clamp01(value) { return Math.min(1, Math.max(0, value)); }
 
-  /* 炮兵齐射 / 区域烟雾：每个落点以正下方“最上方物体表面”为命中目标
-     （屋顶/平台/独立物顶/地形），不再共用落点高度那一层平面；选点本身也取可见最高面，
-     不会穿透建筑落到地形。按 技能 + 落点中心 + 场景可见性代次 缓存，拖方位/切范围时复用。 */
+  // 散布点从指定层向下找支撑面。高于该层的物体只参加斜向飞行扫球。
   let impactSurfaceCacheKey = '';
   let impactSurfaceCache = null;
   function impactSurfaceOffsets(points) {
@@ -858,10 +983,9 @@ export function createFieldSupport(options) {
     impactSurfaceCache = points.map((point) => {
       const wx = state.center.x + point.x;
       const wz = state.center.z + point.z;
-      const sy = typeof surfaceHeightAt === 'function' ? surfaceHeightAt(wx, wz) : heightAt(wx, wz);
+      const sy = options.supportFloorAt?.(wx, wz, state.aim.y) ?? state.aim.y - 0.25;
       if (!Number.isFinite(sy)) return 0;
-      // placeAt 把落点抬高 0.25 m，这里按同样基准对齐；同一表面时偏移为 0
-      return sy + 0.25 - state.center.y;
+      return Math.min(0, sy + 0.25 - state.aim.y);
     });
     impactSurfaceCacheKey = key;
     return impactSurfaceCache;
@@ -941,20 +1065,11 @@ export function createFieldSupport(options) {
       item.mesh.material.opacity = (staticView ? 0.28 : 0.42) * Math.min(fadeIn, fadeOut);
     }
     for (const item of objects.missiles) {
-      if (item.curve) {
-        const active = !staticView && time >= 0 && time <= item.impactTime;
-        item.mesh.visible = active;
-        if (active) {
-          const ratio = clamp01(time / Math.max(0.1, item.impactTime));
-          item.mesh.position.copy(item.curve.getPoint(ratio));
-        }
-        continue;
-      }
-      const active = !staticView && time >= 0 && time <= item.impactTime;
-      item.mesh.visible = active;
-      if (active) {
-        const ratio = clamp01(time / Math.max(0.1, item.impactTime));
-        item.mesh.position.y = item.startY * (1 - ratio);
+      item.mesh.visible = !staticView && time >= item.start && time <= item.impactTime;
+      if (item.mesh.visible) {
+        const ratio = clamp01((time - item.start) / Math.max(0.001, item.impactTime - item.start));
+        item.curve.getPoint(ratio, item.mesh.position);
+
       }
     }
     if (objects.vehicleRoot) {
@@ -1136,6 +1251,7 @@ export function createFieldSupport(options) {
       const timing = airDropTiming(air);
       const dropRows = [
         addRow('空投高度', `${fmt(air.spawnHeight, ' m')}（伞具生成高度）`),
+        addRow('载具起始高度', fmt(timing.vehicleStart, ' m')),
         addRow('空投总时间', fmt(timing.total, ' s')),
         addRow('脱伞时间', `${fmt(timing.chuteTime, ' s', 1)}（载具高度 ${fmt(timing.freeFallHeight, ' m')}）`),
         addRow('自由落体', `${fmt(timing.freeFallHeight, ' m')}（约 ${fmt(timing.freeFallTime, '', 1)} s）`),
@@ -1149,22 +1265,39 @@ export function createFieldSupport(options) {
     } else {
       const deliveryRows = [
         addRow('投放数量', d.count ? `${d.count} 发` : '—'),
-        d.areaRadius ? addRow('落点范围', `半径 ${fmt(d.areaRadius, ' m')}${d.extraOffset ? ` + ${fmt(d.extraOffset, ' m')} 随机` : ''}`) : '',
+        d.count === 1 ? addRow('落点', state.center && state.blocked ? '首次碰撞处' : '选定目标点') : d.areaRadius ? addRow('落点范围', `半径 ${fmt(d.areaRadius, ' m')}${d.extraOffset ? ` + ${fmt(d.extraOffset, ' m')} 随机` : ''}`) : '',
         d.fireDelay != null ? addRow('首发延迟', fmt(d.fireDelay, ' s')) : '',
-        d.flyTime ? addRow('飞行时间', fmt(d.flyTime, ' s')) : '',
+        d.flyTime ? addRow('标称飞行时间', fmt(d.flyTime, ' s')) : '',
         d.fireHeight ? addRow('投放高度', fmt(d.fireHeight, ' m')) : '',
         d.fireDistance ? addRow('投放距离', fmt(d.fireDistance, ' m')) : '',
         d.fireInterval ? addRow('落点间隔', fmt(d.fireInterval, ' s')) : '',
       ];
       const first = (d.fireDelay || 0) + (d.flyTime || 0);
       const last = first + Math.max(0, (d.count || 1) - 1) * (d.fireInterval || 0);
-      if (d.flyTime) deliveryRows.push(addRow('落地时段', `${fmt(first, ' s')} → ${fmt(last, ' s')}`));
+      if (d.flyTime) {
+        const times = state.center && state.hitTimes?.length ? state.hitTimes : [first,last];
+        deliveryRows.push(addRow(d.count === 1 ? '命中时间' : '命中时段', d.count === 1
+          ? fmt(times[0], ' s', 2) : fmt(Math.min(...times), ' s', 2) + ' → ' + fmt(Math.max(...times), ' s', 2)));
+      }
+      if (state.center && state.blocked) {
+        deliveryRows.push(addRow('途中碰撞', d.count === 1
+          ? '提前命中 · 偏移 ' + fmt(state.center.distanceTo(state.aim), ' m', 1)
+          : state.blocked + ' / ' + d.count + ' 发提前命中'));
+      }
+      if (state.center && skill.kind === 'missile' && state.blocked)
+        deliveryRows.push(addRow('浅黄虚线', '未受阻时的后续路径'));
+      if (state.center && skill.kind === 'salvo')
+        deliveryRows.push(addRow('主投放路径', '指向齐射中心，每发独立判定'));
       pushGroup('投放', deliveryRows.filter(Boolean));
 
       const hitRows = [];
       if (b.damage) hitRows.push(addRow('伤害（人）', `${fmt(b.damage)} → ${fmt(b.minDamage)}`));
       if (b.vehicleDamage) hitRows.push(addRow('伤害（载具）', `${fmt(b.vehicleDamage)} → ${fmt(b.minVehicleDamage)}`));
       if (b.throughBunker != null) hitRows.push(addRow('穿掩体', b.throughBunker ? `是 · 掩体倍率 ${fmt(b.bunkerRate)}` : `否 · 掩体倍率 ${fmt(b.bunkerRate)}`));
+      if (sp.dotRadius) {
+        hitRows.push(addRow('燃烧区', '半径 ' + fmt(sp.dotRadius, ' m') + ' · 延迟 ' + fmt(sp.dotDelay, ' s')));
+        if (sp.dotTickDamage) hitRows.push(addRow('燃烧伤害', '每跳 ' + fmt(sp.dotTickDamage)));
+      }
       if (sp.knockdownRadius) hitRows.push(addRow('击倒半径', fmt(sp.knockdownRadius, ' m')));
       if (sp.cameraShakeRadius) hitRows.push(addRow('镜头震动', fmt(sp.cameraShakeRadius, ' m')));
       if (sp.screenRadius) hitRows.push(addRow('屏幕效果', fmt(sp.screenRadius, ' m')));
@@ -1261,12 +1394,12 @@ export function createFieldSupport(options) {
       button.classList.toggle('on', button.dataset.fs === id);
     }
     ui.vehicleRow.hidden = id !== 'vehicle';
-    if (ui.azimuthRow) ui.azimuthRow.hidden = !(id === 'guided' || id === 'thermobaric' || id === 'artillery');
+    syncDirection();
     syncZoneButtons();
     state.staticView = true;
     state.playing = false;
     cancelAnimationFrame(raf);
-    if (state.center) build();
+    if (state.target) { resolveCenter(); build(); }
     renderParams();
     updateSkillHint();
     if (id === 'vehicle') refreshVehicles();
@@ -1286,24 +1419,25 @@ export function createFieldSupport(options) {
       const hasZones = ['guided', 'thermobaric', 'artillery', 'smoke'].includes(state.skill);
       const extra = [
         hasZones ? '、用「显示」按钮切换范围' : '',
-        state.skill === 'guided' || state.skill === 'thermobaric' || state.skill === 'artillery'
-          ? '、拖动「来袭方位」调整轨迹' : '',
+        hasZones ? '、切换施放阵营查看来向' : '',
       ].filter(Boolean).join('');
       setHint(`「${skill.name}」已放置。可播放预览、拖动时间轴${extra}或改选其他技能。`);
     }
   }
 
+  function resolveCenter() {
+    const point = state.target;
+    // 保留三维拾取所在层。空投沿竖直方向降落，只有它和无高度的输入需要取最高面。
+    const vertical = skills[state.skill]?.kind === 'airdrop' || !Number.isFinite(point.y);
+    const y = (vertical ? (surfaceHeightAt ?? heightAt)(point.x, point.z) : point.y) + 0.25;
+    state.aim = new THREE.Vector3(point.x, y, point.z);
+    state.center = state.aim.clone();
+  }
+
   function placeAt(point) {
     if (!point) return false;
-    const skill = skills[state.skill];
-    // 温压弹：打“点哪里就是哪里”的精确目标点。
-    // 制导导弹/空投载具：只打该 X/Z 的最上方可见表面，不按点击到的侧面/低处算。
-    const exactTarget = skill?.id === 'thermobaric';
-    const topY = typeof surfaceHeightAt === 'function'
-      ? surfaceHeightAt(point.x, point.z)
-      : heightAt(point.x, point.z);
-    const y = ((exactTarget && Number.isFinite(point.y)) ? point.y : topY) + 0.25;
-    state.center = new THREE.Vector3(point.x, y, point.z);
+    state.target = { x: point.x, y: point.y, z: point.z };
+    resolveCenter();
     state.placing = false;
     state.staticView = true;
     state.playing = false;
@@ -1316,6 +1450,11 @@ export function createFieldSupport(options) {
   }
 
   function clear() {
+    state.target = null;
+    state.aim = null;
+    flightCache = null;
+    state.blocked = 0;
+    state.hitTimes = null;
     state.center = null;
     state.placing = false;
     state.playing = false;
@@ -1325,6 +1464,7 @@ export function createFieldSupport(options) {
     if (ui.place) ui.place.classList.remove('on');
     if (ui.time) { ui.time.value = '0'; }
     if (ui.timeV) ui.timeV.textContent = '—';
+    renderParams();
     updateSkillHint();
   }
 
@@ -1361,6 +1501,8 @@ export function createFieldSupport(options) {
       center: center ? { x: center.x, y: center.y, z: center.z } : null,
       skill: state.skill,
       skillName: skill?.name || state.skill,
+      bearing: state.skill === 'vehicle' ? null : state.bearing,
+      dotRadius: Number(skill?.special?.dotRadius) || 0,
       blastRadius: Number(skill?.blast?.radius) || 0,
       fullRadius: Number(skill?.blast?.fullRadius) || 0,
     };
@@ -1377,6 +1519,9 @@ export function createFieldSupport(options) {
     renderParams();
     updateSkillHint();
   });
+  ui.launchView.addEventListener('click', () => {
+    if (launchPoint && state.aim) options.viewFromLaunch(launchPoint, state.aim);
+  });
   ui.place.addEventListener('click', togglePlace);
   ui.play.addEventListener('click', play);
   ui.stop.addEventListener('click', stop);
@@ -1390,19 +1535,15 @@ export function createFieldSupport(options) {
     applyTime(state.t);
     setHint(`已定格在 ${state.t.toFixed(1)} s；点「播放预览」从头播放。`);
   });
-  if (ui.azimuth) {
-    ui.azimuth.value = String(state.azimuth);
-    if (ui.azimuthV) ui.azimuthV.textContent = `${state.azimuth}°`;
-    ui.azimuth.addEventListener('input', () => {
-      state.azimuth = Number(ui.azimuth.value) || 0;
-      if (ui.azimuthV) ui.azimuthV.textContent = `${state.azimuth}°`;
-      if (!state.center) return;
-      state.playing = false;
-      cancelAnimationFrame(raf);
-      state.staticView = true;
-      build();
+  ui.camps.forEach((button, camp) => {
+    button.addEventListener('click', () => {
+      if (state.camp === camp) return;
+      state.camp = camp;
+      syncDirection();
+      if (state.center) build();
     });
-  }
+  });
+
   function toggleZone(key) {
     const cfg = zoneConfigFor(skills[state.skill]);
     if (!cfg || !cfg[key]) return;
@@ -1430,12 +1571,23 @@ export function createFieldSupport(options) {
   return {
     isPlacing: () => state.placing,
     currentSkillId: () => state.skill,
+    syncScene() {
+      if (!state.target || sceneVersion === (surfaceEpoch?.() ?? '')) return;
+      resolveCenter();
+      build();
+    },
     beginPlacement,
     cancelPlacement,
     preview,
     placeAt,
     clear,
-    refresh: () => { refreshVehicles(); renderParams(); },
+    refresh: () => {
+      const previous = state.bearing;
+      syncDirection();
+      if (state.center && state.skill !== 'vehicle' && previous !== state.bearing) build();
+      refreshVehicles();
+      renderParams();
+    },
     selectSkill,
     state,
   };

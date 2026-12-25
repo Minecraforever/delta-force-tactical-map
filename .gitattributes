@@ -22,3 +22,5 @@ docs/vendor/** linguist-vendored
 
 *.mfpk binary
 *.mfpk.part* binary
+
+*.gz binary
