@@ -1,3 +1,4 @@
+import {readMetadata} from './mfpk_static.js?v=202612263';
 // Game colour layers with optional browser mip selection. One cache per page, shared by base and event models.
 export function nativeMaps(THREE,renderer,root,anisotropy) {
   const stats=window.__nativeMaps={bound:0,ready:0,pending:0,loaded:0,blocks:0,failed:0};
@@ -24,7 +25,7 @@ export function nativeMaps(THREE,renderer,root,anisotropy) {
   function start(base,sizes){
     return init??=(async()=>{
       const pair=async dir=>Promise.all(['materials.json','uv.bin'].map(async (f,i)=>{
-        const res=await fetch(dir+f,{cache:'no-cache'});
+        const res=await new Response(await readMetadata(f));
         if(!res.ok)throw Error('metadata '+f);
         return i?res.arrayBuffer():res.json();
       }));
@@ -146,7 +147,7 @@ export function nativeMaps(THREE,renderer,root,anisotropy) {
         const [number,jobs]=todo[next++],chunk=index.chunks[number];
         let data;
         try{
-          const r=await fetch(address(chunk));
+          const r=new Response(await address(chunk));
           if(!r.ok)throw Error('HTTP '+r.status);
           data=await r.arrayBuffer();
           const h=new DataView(data);

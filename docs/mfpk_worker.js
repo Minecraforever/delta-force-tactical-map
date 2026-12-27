@@ -1,10 +1,8 @@
 import {MeshoptDecoder} from './vendor/meshopt/meshopt_decoder.module.js';
-self.onmessage=async ({data:{url,chunk}})=>{
+self.onmessage=async ({data:{buf,chunk}})=>{
  try{
   await MeshoptDecoder.ready;
-  const response=await fetch(url);
-  if(!response.ok)throw Error('HTTP '+response.status);
-  const buf=await response.arrayBuffer(),head=new DataView(buf);
+  const head=new DataView(buf);
   if(buf.byteLength!==chunk[1]||head.getUint32(0,true)!==0x4b50464d||head.getUint32(4,true)!==2||
      head.getUint32(8,true)!==chunk[2].length||head.getUint32(12,true)!==buf.byteLength-16)throw Error('MFPK v2 header');
   const results=[];let offset=16;

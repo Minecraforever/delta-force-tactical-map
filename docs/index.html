@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" href="data:," />
-<title>三角洲行动 · 全面战场地图预览（断轨）</title>
+<title>指挥官三维战术板 1.12</title>
 <script type="importmap">
 {
   "imports": {
@@ -1181,7 +1181,7 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
     <h2>地图精度</h2>
     <div class="buttons" id="tierButtons">
       <button id="tierLow" class="on">低精度</button>
-      <button id="tierHigh" title="选择本地当前地图的 v2 文件夹，文件不会上传">导入高精度目录</button>
+      <button id="tierHigh" title="选择当前地图的 high.mfpk 或旧版 地图代号_high.mfpk，本地读取">导入高精度包</button>
     </div>
     <div class="row">
       <label id="scaleLabel">渲染倍率</label>
@@ -1260,8 +1260,8 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
 <script type="module">
 
 import * as THREE from 'three';
-import {nativeMaps} from './map_native.js?v=6';
-import {openV2,browserGround} from './mfpk_v2.js?v=20261225';
+import {nativeMaps} from './map_native.js?v=202612263';
+import {openV2,browserGround} from './mfpk_v2.js?v=202612263';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1286,14 +1286,14 @@ let modeStateToken = 0;
 let baseMinimapCfg = null;
 let baseMinimapRange = 150;
 let tdmReturnView = null;
-const mapCodes = ["Iceland", "Cracked", "Gibraltar", "Shafted", "Retrowar", "Derail", "NavalBattle", "Mogadishu"];
+const mapCodes = ["Iceland", "Cracked", "Gibraltar", "Shafted", "Crest", "Retrowar", "Derail", "NavalBattle", "Fault", "Mogadishu"];
 const requestedMapRaw = PAGE_PARAMS.get('map');
 const requestedMap = requestedMapRaw && requestedMapRaw.toLowerCase() !== 'none' ? requestedMapRaw : '';
 const MAP = requestedMap
   ? (mapCodes.find(code => code.toLowerCase() === requestedMap.toLowerCase()) || '')
   : '';
 let MAP_ROOT = MAP ? './map/' + MAP + '/' : '';
-const MAP_ASSET_VERSION = 'mfpk_v2_browser_02';
+const MAP_ASSET_VERSION = 'web_202612263';
 function versionedMapUrl(url) {
   if (!url) return url;
   return url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(MAP_ASSET_VERSION);
@@ -1308,58 +1308,6 @@ async function mapFileExists(url) {
     const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
     return res.ok;
   } catch (error) { return false; }
-}
-
-async function ensureMapPackage(){return true;}
-function showMapImportGate(missing) {
-  const loading = document.getElementById('loading');
-  if (loading) loading.style.display = 'none';
-  if (document.getElementById('mapImportGate')) return;
-  const box = document.createElement('div');
-  box.id = 'mapImportGate';
-  box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(4,10,18,.86);font-family:system-ui,"Microsoft YaHei",sans-serif;color:#dbe9f8;';
-  const card = document.createElement('div');
-  card.style.cssText = 'width:min(560px,92vw);background:#0e1a28;border:1px solid #274058;border-radius:12px;padding:22px 24px;box-shadow:0 18px 60px rgba(0,0,0,.5);';
-  card.innerHTML = '<div style="font-size:18px;font-weight:700;margin-bottom:6px;">缺少地图包：' + MAP + '</div>' +
-    '<div style="font-size:12.5px;color:#93a9c0;line-height:1.7;">缺少文件：<b style="color:#ffcf7a;">' + missing.join(' / ') + '</b><br>' +
-    '请导入含 terrain_1m.bin.gz 的新版地图 ZIP 包。仅缺模型时可单独导入 .mfpk。<br>导入会写回默认目录 <code>web/map/' + MAP + '/</code>，<b>已存在的文件不会覆盖</b>。</div>';
-  const row = document.createElement('div');
-  row.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:16px;';
-  const input = document.createElement('input');
-  input.type = 'file'; input.accept = '.mfpk,.zip,.dfpack';
-  input.style.cssText = 'flex:1;font-size:12px;color:#b9cde0;';
-  const btn = document.createElement('button');
-  btn.textContent = '导入并刷新';
-  btn.style.cssText = 'padding:8px 14px;border-radius:8px;border:1px solid #2f6fa8;background:#123a5a;color:#e6f2ff;cursor:pointer;font-size:13px;';
-  const status = document.createElement('div');
-  status.style.cssText = 'margin-top:10px;font-size:12px;color:#ffcf7a;min-height:18px;';
-  btn.onclick = async () => {
-    const file = input.files && input.files[0];
-    if (!file) { status.textContent = '请先选择文件'; return; }
-    status.textContent = '正在导入 ' + file.name + ' …';
-    btn.disabled = true;
-    try {
-      const url = '/api/maps/import?map=' + encodeURIComponent(MAP) + '&name=' + encodeURIComponent(file.name);
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
-      const rest = data.missing || [];
-      if (!rest.length) {
-        status.textContent = '导入完成（新增 ' + (data.addedCount || 0) + '，跳过 ' + (data.skippedCount || 0) + '），刷新中…';
-        setTimeout(() => location.reload(), 600);
-      } else {
-        status.textContent = '已导入 ' + (data.addedCount || 0) + ' 个文件，仍缺少：' + rest.join(' / ');
-        btn.disabled = false;
-      }
-    } catch (error) {
-      status.textContent = '导入失败：' + (error && error.message ? error.message : error);
-      btn.disabled = false;
-    }
-  };
-  row.appendChild(input); row.appendChild(btn);
-  card.appendChild(row); card.appendChild(status);
-  box.appendChild(card);
-  document.body.appendChild(box);
 }
 
 /* 本地设置读写：地图切换会整页重载，需要跨页面保留两侧栏的状态。 */
@@ -3044,11 +2992,14 @@ async function loadGroundTextures(groundUris) {
   const loader = new THREE.TextureLoader();
   const pick = async (i) => {
     if (!groundUris[i]) return null;
+    const layer = 'ground_hd/L' + i + '.jpg';
     let tex;
     try {
-      tex = await loadGroundImage(loader,'ground_hd/L' + i + '.jpg');
-    } catch (error) { tex = null; }
-    if (!tex) tex = await loader.loadAsync(groundUris[i]);
+      tex = await loadGroundImage(loader,layer);
+    } catch (error) {
+      if (groundUris[i] === MAP_ROOT+layer) throw error;
+      tex = await loader.loadAsync(groundUris[i]); // Older dual-folder maps.
+    }
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.anisotropy = profile.anisotropy;
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -3448,70 +3399,52 @@ async function loadFlightData() {
  * ------------------------------------------------------------------ */
 /* MFPK 单文件数据包（可选快速通道）：整档几何 + 其引用的底色贴图打成一个
  * 二进制文件，浏览器每档只发 1 次请求，减少数百/上千次 HTTP 往返。 */
+import {importHigh,importDirectory} from './mfpk_static.js?v=202612263';
 const mfpkCache = {};
-let importedV2 = false, legacyHigh = null;
-const picker = document.createElement('input');
-picker.id = 'v2Picker';
-picker.type = 'file';
-picker.webkitdirectory = true;
-picker.multiple = true;
-picker.hidden = true;
-document.body.append(picker);
-const legacyPicker = document.createElement('input');
-legacyPicker.type = 'file';
-legacyPicker.accept = '.mfpk';
-legacyPicker.hidden = true;
-document.body.append(legacyPicker);
-const legacyButton = document.createElement('button');
-legacyButton.textContent = '导入旧包';
-legacyButton.title = '选择 ' + MAP + '_high.mfpk';
-document.querySelector('#tierHigh').after(legacyButton);
-legacyButton.onclick = () => legacyPicker.click();
-legacyPicker.onchange = async () => {
-  const file = legacyPicker.files[0];
-  legacyPicker.value = '';
-  if (!file) return;
-  const header = new Uint32Array(await file.slice(0,8).arrayBuffer());
-  if(file.name!==MAP+'_high.mfpk'||header[0]!==0x4b50464d||header[1]!==1){
-    document.querySelector('#hud').textContent='请选择 '+MAP+'_high.mfpk 旧版文件';
-    return;
-  }
-  legacyHigh=file;
-  await selectTier('high');
-  if(!tierGroups.high)legacyHigh=null;
-  else legacyButton.hidden=true;
-};
-picker.onchange = async () => {
-  const files = Array.from(picker.files);
-  picker.value = '';
-  if (!files.length) return;
-  try {
-    const local = new Map(files.map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]));
-    const prefix = local.has('v2/index.json')?'v2/':'';
-    const indexFile=local.get(prefix+'index.json');
-    if(!indexFile)throw Error('请选择 '+MAP+' 地图下的 v2 文件夹');
-    const [expected,variant]=await Promise.all(['index.json','browser/index.json'].map(f=>fetch(MAP_ROOT+'v2/'+f).then(r=>r.json())));
-    if(JSON.stringify(JSON.parse(await indexFile.text()))!==JSON.stringify(expected))throw Error('地图或版本不一致，请选取当前版本的 '+MAP+'/v2');
-    const spec=expected.packages[MAP+'_high.mfpk'];
-    const required=new Set([...spec.chunks,...spec.ids.map(id=>expected.textures[id.slice(0,-1)][0])]);
-    const chosen = new Map();
-    for(const n of required){
-      const [hash,size]=variant.replace[n]||expected.chunks[n];
-      const path=(variant.replace[n]?'browser/':'')+hash+'.bin';
-      const f=local.get(prefix+path);
-      if(!f||f.size!==size)throw Error('本地分包缺失或长度不符 '+path);
-      chosen.set(hash,f);
-    }
-    window.localV2Chunks=new Map([...chosen].map(([h,f])=>[h,URL.createObjectURL(f)]));
-    importedV2=true;
-    await selectTier('high');
-    if(!tierGroups.high){
+let importedV2=false, legacyHigh=null;
+const tierButton=document.getElementById('tierHigh');
+function makePicker(id,folder){
+  const input=document.createElement('input');
+  input.type='file';
+  input.id=id;
+  input.hidden=true;
+  if(folder)input.webkitdirectory=true;
+  else input.accept='.mfpk';
+  document.body.append(input);
+  input.onchange=async()=>{
+    const files=Array.from(input.files);
+    input.value='';
+    if(!files.length)return;
+    try {
+      const f=files[0];
+      legacyHigh=null;
+      if(folder)importDirectory(files);
+      else if(f.name===MAP+'_high.mfpk'){
+        const header=new Uint32Array(await f.slice(0,8).arrayBuffer());
+        if(header[0]!==0x4b50464d||header[1]!==1)throw Error('旧版文件头不匹配');
+        legacyHigh=f;
+      }else await importHigh(f);
+      importedV2=true;
+      document.getElementById('hud').textContent='正在加载本地高精度地图…';
+      await selectTier('high');
+      if(!tierGroups.high)throw Error('高精度加载失败，请核对地图和版本');
+      tierButton.textContent='高精度';
+      oldButton.hidden=true;
+    }catch(e){
+      legacyHigh=null;
       importedV2=false;
-      for(const url of window.localV2Chunks.values())URL.revokeObjectURL(url);
-      window.localV2Chunks.clear();
-    }else legacyButton.hidden=true;
-  }catch(e){document.querySelector('#hud').textContent=e.message}
-};
+      document.getElementById('hud').textContent=e.message;
+    }
+  };
+  return input;
+}
+const picker=makePicker('highPicker',false);
+const oldPicker=makePicker('v2Picker',true);
+const oldButton=document.createElement('button');
+oldButton.textContent='导入旧目录';
+oldButton.title='选择旧版 v2 文件夹';
+oldButton.onclick=()=>oldPicker.click();
+tierButton.after(oldButton);
 
 
 let nativeLibrary;
@@ -3527,7 +3460,7 @@ async function parseMfpk(url) {
     for(const [name,e] of entries)if(e.kind==='glb')glbNames.push(name);
   }else{
     url = versionedMapUrl(url);
-    if (!legacy) throw Error('未能读取 MFPK v2 分包 '+url);
+    if (!legacy) throw Error('未能读取地图分包 '+url);
     buf = await legacyHigh.arrayBuffer();
     if (new TextDecoder().decode(new Uint8Array(buf, 0, 4)) !== 'MFPK') throw new Error('bad mfpk magic');
     const view = new DataView(buf);
@@ -3596,7 +3529,7 @@ async function getMfpk(name) {
     return pkg;
   } catch (error) {
     mfpkCache[name] = null;
-    if(name==='low')throw error;
+    if(name==='low'||name==='high')throw error;
     return null;
   }
 }
@@ -3955,7 +3888,7 @@ async function restoreLowAtlases(requestId){
 }
 
 async function selectTier(name) {
-  if(name==='high'&&!importedV2&&!legacyHigh){picker.click();return}
+  if(name==='high'&&!importedV2){picker.click();return}
   if (!['low', 'high'].includes(name)) return;
   const requestId = ++tierRequestId;
   const button = document.getElementById({ low: 'tierLow', high: 'tierHigh' }[name]);
@@ -6288,7 +6221,7 @@ async function loadVolumes3d() {
     volumes3dMode = APP_MODE;
     return data;
   }
-  const resp = await fetch(`./data/volumes3d/${MAP==="Derail"?"derail":encodeURIComponent(MAP)}.json`, { cache: 'no-store' });
+  const resp = await fetch(`./data/volumes3d/${encodeURIComponent(MAP)}.json`, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const data = await resp.json();
   volumes3dData = data;
@@ -8384,7 +8317,7 @@ function insideHighFilter(pos) {
 async function run() {
   if (MAP === 'Derail' && !(await mapFileExists(versionedMapUrl(MAP_ROOT + 'manifest.json')))
       && await mapFileExists('./map/derail/manifest.json')) MAP_ROOT = './map/derail/';
-  if (!(await ensureMapPackage())) throw new Error('缺少地图包：' + MAP);
+
   const manifest = await (await fetch(versionedMapUrl(MAP_ROOT + 'manifest.json'))).json();
   mapManifest = manifest;
   mapMeta = manifest;
@@ -8409,9 +8342,9 @@ async function run() {
   document.getElementById('g-tier').innerHTML = `<span class="tag ${tier[1]}">${tier[0]}</span>`;
   applyProfile();
 
-  groundVariants=await browserGround(MAP_ROOT);
+  groundVariants=await browserGround(MAP_ROOT,manifest.packedBrowser===true);
   const ground = await loadGroundTextures((manifest.ground || []).map((g) => MAP_ROOT + g));
-  const {createTerrain} = await import('./terrain_cdlod.js?v=20261225');
+  const {createTerrain} = await import('./terrain_cdlod.js?v=202612263');
   terrain = await createTerrain(THREE, terrainMaterial(t, ground), MAP_ROOT + 'terrain_1m.bin.gz',
     () => terrainMaskUniforms.uMaskOn.value > 0, MAP, t);
   const [zmin,zmax] = terrain.heightRange;
@@ -12685,7 +12618,7 @@ function loadBallistics() {
       ballisticsData = doc;
       ballisticWeapons = doc.weapons || [];
       const fwName = MAP;
-      if(MAP==='Shafted')return [];
+      if(['Shafted','Crest'].includes(MAP))return [];
       return fetch(`./data/fixed_weapons/${fwName}.json`)
         .then((r) => (r.ok ? r.json() : fetch(`./data/fixed_weapons/${MAP}.json`).then((r2) => (r2.ok ? r2.json() : []))))
         .catch(() => []);
