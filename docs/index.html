@@ -102,6 +102,19 @@
   /* 阵地支援 */
   #fsSkills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #fsSkills button { padding: 7px 4px; font-size: 12px; }
+  #openingPanel[hidden], #openingPanel [hidden], #mmLayerOpening[hidden],
+  #infantryControls[hidden], #infantryControls [hidden], #predictionBlock[hidden] { display:none !important; }
+  #openingPanel .buttons button, #spawnCampFilter button { flex:1; white-space:nowrap; }
+  #openingPanel [data-side] span { margin-left:4px; font-variant-numeric:tabular-nums; }
+  #openingPanel [data-side="attack"] span { color:#55db95; }
+  #openingPanel [data-side="defend"] span { color:#ff867b; }
+  #focusOpening { width:100%; margin-top:8px; }
+  #openingPanel button:disabled { opacity:.48; cursor:default; }
+  #infantryControls select { padding-inline:5px; font-size:12px; }
+  #infantryParts { display:flex; gap:5px; }
+  #infantryParts button { flex:auto; padding:5px 6px; font-size:12px; white-space:nowrap; }
+  #openingSummary, #infantrySummary { color:#9aabc0; margin:7px 0 0; font-size:12px; white-space:pre-line; }
+  #infantrySummary { color:#b7d3eb; font-variant-numeric:tabular-nums; }
   #fsVehicleRow[hidden] { display: none !important; }
   #fsCampRow[hidden] { display: none !important; }
   #fsCampRow button { flex: 1; padding: 6px 2px; white-space: nowrap; }
@@ -224,14 +237,14 @@
   .vehRowCount { color: #8fb4d8; font-size: 11px; white-space: nowrap; }
   .vehRowSub { color: #6f8eae; font-size: 10.5px; margin: 3px 2px 0; line-height: 1.45; }
   .vehStage { margin: 10px 0 2px; padding: 4px 6px; background: #0e2133; border-left: 3px solid #3f9bff; border-radius: 4px; color: #cfe6ff; font-size: 12px; font-weight: 600; }
-  .vehStageCond { border-left-color: #e0a34a; color: #ffd79a; }
   .vehForce { margin: 7px 0 0; color: #8fb4d8; font-size: 11px; letter-spacing: .5px; }
   .vehForce-attack { color: #ff9b8a; }
   .vehForce-defend { color: #84c9ff; }
   .vehForce-neutral { color: #9fb4c8; }
-  .vehRowCond { background: #1a2230; border: 1px dashed #5a4a2a; }
-  .vehRowCond .vehRowCount b { color: #ffcf7a; font-weight: 600; }
-  .vehCondRole { margin-right: 6px; padding: 1px 5px; border-radius: 3px; background: #2a3444; color: #c7d6e6; font-size: 10px; }
+  .vehRowCond { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px;
+    background:#1a2230; border-left:2px solid #e0a34a; }
+  .vehCondition { grid-column:1 / -1; font-size:11px; color:#ffcf7a; }
+  #openingSummary:empty { display:none; }
 
   .vehRule { color: #ffd78a; font-size: 11px; margin-top: 8px; padding: 5px 7px;
     border-left: 3px solid #ffcf5a; background: #1b2b3f; border-radius: 4px; line-height: 1.5; }
@@ -266,17 +279,63 @@
     box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 0 18px rgba(255,59,48,.85);
     text-shadow: 0 1px 3px #000; }
   .plabel.enemyTeam::before { content: '●'; color: #ffcf4a; margin-right: 5px; }
-  .rosterGrid { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 4px; }
-  .rosterRow { display: flex; gap: 4px; align-items: center; }
-  .squadLetterBtn { flex: 1 1 0; min-width: 0; padding: 3px 0; font-weight: 700; font-size: 11px;
-    border: 1px solid #2b3a51; background: #121a24; border-radius: 3px; }
-  .squadLetterBtn.on { background: rgba(90,170,255,.18); border-color: #6cb6ff; color: #fff; }
-  .squadLineCount { flex: 0 0 30px; text-align: right; font-size: 10px; color: #7f93ad; }
-  .rosterBtn { flex: 1 1 0; min-width: 0; padding: 3px 0; font-size: 11px; border: 1px solid #2b3a51;
-    background: #121a24; color: #cfe3ff; border-radius: 3px; }
-  .rosterBtn.on { background: rgba(90,170,255,.18); border-color: #6cb6ff; color: #fff;
-    box-shadow: 0 0 0 1px rgba(108,182,255,.5) inset; }
-  .rosterBtn.placed { box-shadow: 0 0 0 1px currentColor inset; }
+  /* 地图功能：三种标记共用五列分队、状态提示和底部操作区。 */
+  #paneMap { --map-gap:var(--ui-gap); --map-edge:var(--ui-edge); --map-tile:var(--ui-tile); }
+  #panel #paneMap h2 { margin:18px 0 8px; font-size:13px; line-height:18px;
+    letter-spacing:.04em; color:#c9dbef; }
+  #paneMap :is(#viewRow,#stageSection .buttons) { gap:var(--map-gap); }
+  #paneMap :is(#viewRow,#stageSection .buttons) button { flex:1 1 0; min-width:0; padding:5px 2px;
+    border-radius:5px; min-height:29px; font-size:12px; }
+  #paneMap .row { font-size:12px; }
+  #paneMap .row select { font-size:12px; min-width:0; }
+  #paneMap input[type=range] { min-width:0; accent-color:var(--accent); }
+  #paneMap .note { font-size:12px; line-height:1.65; padding:7px 9px; }
+  #paneMap .markSection { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+  #panel #paneMap .markSection h2 { margin:0; display:flex; align-items:center; justify-content:space-between; }
+  .markSection h2 output { color:#91aac6; font-size:11px; font-weight:500; letter-spacing:0;
+    font-variant-numeric:tabular-nums; }
+  .markHelp { font-size:12px; line-height:18px; min-height:18px; color:#9cb0c8; margin:6px 0 8px;
+    overflow-wrap:anywhere; }
+  .markSection button { min-width:0; line-height:1.3; font-size:12px; padding:4px 2px; border-radius:5px;
+    background:var(--map-tile); border:1px solid var(--map-edge); cursor:pointer; }
+  .markTeams, .rosterGrid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--map-gap); }
+  .rosterColumn { display:flex; flex-direction:column; gap:var(--map-gap); min-width:0; }
+  .markTeams button, .rosterColumn .squadLetterBtn { display:flex; justify-content:center; align-items:center;
+    min-height:31px; gap:5px; font-weight:700; background:color-mix(in srgb,currentColor 7%,#0e1723); }
+  .rosterColumn .rosterBtn { position:relative; min-height:26px; }
+  .rosterBtn.placed::after { content:""; position:absolute; top:4px; right:4px; width:4px; height:4px;
+    border-radius:50%; background:currentColor; }
+  .squadLineCount { font-size:10px; font-weight:500; opacity:.9; }
+  .squadLineCount:empty, #beaconList:empty { display:none; }
+  .markSection button:hover:not(:disabled) { border-color:#7294b9; background:#20334b; }
+  .markSection button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .markSection :is(.markTeams,.rosterColumn) button[aria-pressed=true] { border-color:currentColor;
+    background:color-mix(in srgb,currentColor 21%,#0e1723); box-shadow:inset 0 -2px currentColor; }
+  .markSection .markActions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:var(--map-gap); margin-top:8px; }
+  .markSection #beaconActions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .markSection .markActions button, .markSection #routeReset { background:#19283a; min-height:27px;
+    color:#c8d9ec; font-size:11.5px; }
+  .markSection .markActions button:hover:enabled { color:#ffd2c9; background:#392426; border-color:#a7615d; }
+  .markSection button:disabled, #mmBeaconUndo:disabled { opacity:.55; cursor:default; }
+  .markWidth { display:flex; align-items:center; gap:8px; margin-top:8px; color:#a5bad2; font-size:12px; }
+  #routeWidth { flex:1; }
+  #routeValue { width:38px; text-align:right; color:#b1dafa; font-variant-numeric:tabular-nums; }
+  .markSection #routeReset { padding-inline:10px; }
+  #beaconTeams i { width:18px; height:18px; background:currentColor;
+    mask:url('./data/squad_icons/Beacon.png') center / contain no-repeat; }
+  #beaconList { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--map-gap); max-height:84px; overflow:auto; margin-top:8px; }
+  #beaconList button { font-size:11px; padding:3px 1px; }
+  #vehCatalog { margin-top:8px; gap:var(--map-gap); }
+  #vehCatalog .vehCard { padding:3px; }
+  #vehCatalog .vehCard.on { background:#183653; border-color:#69bfff; }
+  #vehCatalog .vehCard img, #vehCatalog .vehNoIcon { height:34px; aspect-ratio:auto; }
+  #mmBeaconTeams { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; margin:6px 0; }
+  #mmLayerBar #mmBeaconTeams button { text-align:center; min-width:0; padding:5px 0; font-size:12px; font-weight:700; }
+  #mmLayerBar #mmBeaconTeams button[aria-pressed=true] {
+    border-color:currentColor; background:color-mix(in srgb,currentColor 15%,#101c2b); }
+  #mmBeacon { border-top:1px solid var(--line); padding-top:6px; margin-top:5px; width:150px; }
+  #mmLayerBar #mmBeaconUndo { text-align:center; width:100%; }
   .plabel.rosterLabel { font-weight: 700; border-width: 1px; padding: 1px 4px;
     background: rgba(8,11,16,.86); }
   .plabel.teamLabel { font-weight: 700; padding: 1px 6px; background: rgba(8,11,16,.82); }
@@ -299,8 +358,6 @@
   .labelEmpty { color: #6f8eae; font-size: 11.5px; line-height: 1.55; margin: 4px 0; }
   .labelStageTag { display: inline-block; margin-left: 2px; padding: 1px 7px; font-size: 11.5px;
     color: #9fe1ff; border: 1px solid #2b5a78; border-radius: 4px; background: #122433; }
-  .vehTeamBtn { flex: 1 1 0; font-weight: 700; padding: 3px 0; }
-  .vehTeamBtn.on { background: rgba(90,170,255,.16); box-shadow: 0 0 0 1px currentColor inset; }
   .markToggle { font-weight: 700; }
   .markToggle.on { background: rgba(90,170,255,.22); border-color: #6cb6ff; color: #fff;
     box-shadow: 0 0 0 1px rgba(108,182,255,.5) inset; }
@@ -310,7 +367,6 @@
     transition: right .2s ease; }
   #minimap .cap { font-size: 11px; color: #8fa3bf; padding: 4px 8px; border-bottom: 1px solid #1e2634; }
   #minimapBody { position: relative; width: var(--mm-size); height: var(--mm-size); }
-  #minimap img { display: block; width: 100%; height: 100%; object-fit: cover; }
   #minimap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #minimap { }
   #mmFull { position: fixed; inset: 0; z-index: 90; display: block;
@@ -338,7 +394,7 @@
   #mmInkBar button.inkColor.on { box-shadow: 0 0 0 1px #fff inset; background: #182536; }
   #mmInkBar #mmInkClear { width: 30px; font-size: 9px; }
   #mmInkBar .inkSep { width: 20px; height: 1px; background: #2c4058; margin: 2px 0; }
-  #mmLayerBar { position: absolute; right: 16px; top: 64px; z-index: 5; display: flex; flex-direction: column;
+  #mmLayerBar { max-height:calc(100% - 78px); overflow-y:auto; position: absolute; right: 16px; top: 64px; z-index: 5; display: flex; flex-direction: column;
     align-items: stretch; gap: 4px; padding: 7px; border: 1px solid #2b3a51; border-radius: 8px;
     background: rgba(10,17,27,.92); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
   #mmLayerBar .mmLayerTitle { padding: 0 5px 3px; font-size: 10px; letter-spacing: .12em; color: #8fa3bf; }
@@ -378,7 +434,6 @@
     background: #1b2534; color: #cfe0f5; border: 1px solid #2b3a51; border-radius: 4px;
     padding: 5px 10px; font-size: 12px;
     transition: top .2s ease, right .2s ease; }
-  #fpToggle.on { color: #ffd27f; border-color: #7a6a2f; }
 
   /* 场景切面：视口左侧竖向高度条，条以上全部隐藏（看室内 / 地下结构）。
      UI 只改裁剪面的高度，材质在页面启动时就已经带 1 个裁剪面，切换不重编译。 */
@@ -497,6 +552,7 @@
     background: #122033; color: #9db1ca; }
   #markFloat button.primary { background: #1f5f9e; border-color: #3d8fc8; color: #fff; font-weight: 600; }
 </style>
+<link rel="stylesheet" href="./tactical_ui.css?v=6">
 </head>
 <body>
 <div id="edgeDock">
@@ -521,6 +577,17 @@
   <div class="sub">作者 SZU丶b0外骨骼｜深圳大学战队、Bilibili 的 <a href="https://space.bilibili.com/670174785" target="_blank" rel="noopener">Minecraforever</a>｜<a href="https://github.com/Minecraforever/delta-force-vehicle-viewer" target="_blank" rel="noopener">载具三维可视化</a></div>
   <div id="panelCrumb">地图功能</div>
   <section id="paneSystem" hidden>
+  <h2>视角设置</h2>
+  <div class="row">
+    <span id="touchModeLabel">触控操作</span>
+    <div class="buttons" id="touchMode" role="group" aria-labelledby="touchModeLabel">
+      <button type="button" data-pad="auto" title="触屏设备自动显示">自动</button>
+      <button type="button" data-pad="show">显示</button>
+      <button type="button" data-pad="hide">隐藏</button>
+    </div>
+  </div>
+  <label class="row" id="aimSetting"><input type="checkbox" id="showAim">显示准星</label>
+
   <h2>当前状态</h2>
   <table class="siTable">
     <tr><td>模式</td><td id="si-mode">–</td></tr>
@@ -581,15 +648,26 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
 
   <h2>视角</h2>
   <div class="buttons" id="viewRow">
-    <button data-view="top">俯视</button>
-    <button data-view="iso">观察</button>
-    <button id="fpPanel">第一人称</button>
-    <button id="noclipPanel">穿透地面</button>
+    <button id="observePanel" aria-pressed="true">观察视角 · 绕点</button>
+    <button id="fpPanel" aria-pressed="false">第一人称 · 自由移动</button>
+  </div>
+  <div class="buttons">
+    <button data-view="top">全图俯视</button>
+    <button data-view="iso">全图斜视</button>
     <button id="tCarve" disabled>地形挖孔</button>
   </div>
   <div class="row"><label>运动速度</label><input type="range" id="fpSpeed" min="20" max="200" step="5" value="75" /><span id="fpSpeedV">75</span></div>
-  <div class="note">F 切换第一人称/观察 · N 穿透地面 · WASD 移动 · 空格上升 · Shift 下降
-观察视角：左键旋转 · Shift+左键平移 · 滚轮缩放</div>
+  <div class="note" id="observeHelp">双击场景重新聚焦，旋转时焦点保持不动。
+<span class="mouseHelp">左键拖动旋转 · Shift + 左键拖动平移
+WASD 平移 · Shift 加速 · 滚轮缩放
+Q / E 转向 · ↑ / ↓ 调整俯仰
+F 切至第一人称 · M 战术地图</span><span class="touchHelp">单指拖动旋转 · 双指拖动平移 · 捏合缩放<span class="padHelp">
+左摇杆平移 · 按住 ＋ / − 缩放</span></span></div>
+  <div class="note" id="firstPersonHelp" hidden>转头时自身位置保持不动。
+<span class="mouseHelp">WASD 移动 · 左键拖动转头
+空格上升 · Shift 下降
+F 返回观察视角 · M 战术地图</span><span class="touchHelp">在画面上滑动即可转头<span class="padHelp">
+左摇杆移动 · 按住 ↑ / ↓ 升降</span></span></div>
 
   <div id="seaLevelRow" hidden>
     <h2>海平面高度</h2>
@@ -604,25 +682,35 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
   <!-- 小地图设置已移到右侧「地图设置」栏；这里保留空锚点，供 arrangeMapPane 维持区块顺序。 -->
   <div id="paneMapMinimapSlot" hidden></div>
 
-  <div id="infantryMarkSection">
-  <h2>步兵标记</h2>
-  <label style="display:flex;align-items:center;gap:8px;font-size:12px" title="步兵、载具、战术地图绘图与导出共用">
-    全局线宽 <input id="routeWidth" type="range" min="40" max="180" step="5" style="flex:1;min-width:0">
-    <output id="routeValue" for="routeWidth" style="width:38px;text-align:right"></output>
-    <button type="button" id="routeReset">重置</button>
-  </label>
-  <div class="buttons">
-    <button id="markClear">清除本队路径</button>
-    <button id="markClearAll">清除全部路径</button>
-  </div>
-  <div class="buttons">
-    <button id="rosterClearCurrent">清除当前站位</button>
-    <button id="rosterClear">清除全部站位</button>
-  </div>
-  <div class="note">选 A–E 队后点地图加点，同队按顺序连箭头；A1–A4 为站位标记。</div>
-  <div class="rosterGrid" id="rosterGrid"></div>
-  <div class="note" id="rosterHint">已放置 0/20。点 A1–A4 选站位标记，再点地图放置。</div>
-  </div>
+  <section id="infantryMarkSection" class="markSection" aria-labelledby="infantryMarkTitle">
+    <h2 id="infantryMarkTitle">步兵标记<output id="infantryCount"></output></h2>
+    <div class="markHelp" id="rosterHint" aria-live="polite"></div>
+    <div class="rosterGrid" id="rosterGrid"></div>
+    <div class="markWidth" title="步兵、载具、战术地图绘图与导出共用">
+      <label for="routeWidth">全局线宽</label>
+      <input id="routeWidth" type="range" min="40" max="180" step="5">
+      <output id="routeValue" for="routeWidth"></output>
+      <button type="button" id="routeReset">重置</button>
+    </div>
+    <div class="markActions">
+      <button id="markClear">清除本队路径</button>
+      <button id="markClearAll">清除全部路径</button>
+      <button id="rosterClearCurrent">清除当前站位</button>
+      <button id="rosterClear">清除全部站位</button>
+    </div>
+  </section>
+
+  <section id="beaconPanel" class="markSection" aria-labelledby="beaconTitle">
+    <h2 id="beaconTitle">重生信标<output id="beaconCount"></output></h2>
+    <div class="markHelp" id="beaconStatus" aria-live="polite"></div>
+    <div id="beaconTeams" class="markTeams" aria-label="信标分队"></div>
+    <div id="beaconList" aria-label="点击移除单枚信标"></div>
+    <div class="markActions" id="beaconActions">
+      <button id="beaconUndo"></button>
+      <button id="beaconClearTeam"></button>
+      <button id="beaconClearAll">清除全部信标</button>
+    </div>
+  </section>
 
   <div id="stageSection" class="commander-only">
   <h2 class="commander-only">攻防阶段</h2>
@@ -642,6 +730,22 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
   </div>
 
   <div id="infantryBlock">
+  <section id="openingPanel" hidden>
+    <h2>开场站位</h2>
+    <div id="openingActions">
+      <div class="buttons">
+        <button id="tOpening" data-opening="visible">显示站位</button>
+        <button data-opening="labels">标签</button>
+      </div>
+      <div class="buttons" aria-label="开场站位阵营">
+        <button data-side="both">双方</button>
+        <button data-side="attack">攻方 <span></span></button>
+        <button data-side="defend">守方 <span></span></button>
+      </div>
+      <button id="focusOpening">定位开场站位</button>
+    </div>
+    <div id="openingSummary" aria-live="polite"></div>
+  </section>
   <h2 id="deployHeading">部署详情</h2>
   <div class="note" id="tdmInfo" hidden></div>
   <div class="buttons">
@@ -649,11 +753,28 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
     <button id="tDeployLinks">部署连线</button>
     <button id="tDeployLabels" class="on">标签</button>
   </div>
-  <div class="note" style="font-weight:600">步兵部署点</div>
+  <h2 class="splitTitle">步兵部署点<span id="partHelp" hidden style="margin-left:10px;font-weight:400">分项可多选</span></h2>
   <div class="buttons" id="spawnCampFilter">
     <button data-camp="both" class="on">双方</button>
     <button data-camp="attack">仅攻方</button>
     <button data-camp="defend">仅守方</button>
+  </div>
+  <div id="infantryControls" hidden>
+    <div class="buttons" id="infantryParts" aria-label="部署点分项，可多选">
+      <button data-part="regular" title="恢复内圈、外圈和基地">常规</button>
+      <button data-part="inner">内圈</button>
+      <button data-part="outer">外圈</button>
+      <button data-part="base">基地与增援</button>
+      <button data-part="guaranteed" hidden>据点保底</button>
+      <button data-part="alternate" hidden>备用组</button>
+    </div>
+    <div class="row" id="infantryFilters" hidden>
+      <label for="infantryGroup">备用组</label>
+      <select id="infantryGroup" style="flex:1">
+        <option value="0">组 1</option><option value="1">组 2</option><option value="2">组 3</option>
+      </select>
+    </div>
+    <div id="infantrySummary" aria-live="polite"></div>
   </div>
   <table id="capList" class="commander-only"></table>
   </div>
@@ -754,25 +875,25 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
   </div>
 
   <div class="note commander-only" id="capLegend">载入中…</div>
-  <div class="commander-only" id="vehicleMarkSection">
-    <h2>载具标记</h2>
-    <div class="note" id="vehMarkHint">选载具和队伍后点地图加点，相邻点自动连箭头。</div>
-    <div class="buttons" id="vehTeamFilter">
+  <section class="markSection commander-only" id="vehicleMarkSection" aria-labelledby="vehicleMarkTitle">
+    <h2 id="vehicleMarkTitle">载具标记<output id="vehicleMarkCount">路径 0 点</output></h2>
+    <div class="markHelp" id="vehMarkHint" aria-live="polite">选择队伍和载具，点击地图绘制路径。</div>
+    <div class="markTeams" id="vehTeamFilter" aria-label="载具分队">
       <button data-vteam="A">A队</button>
       <button data-vteam="B">B队</button>
       <button data-vteam="C">C队</button>
       <button data-vteam="D">D队</button>
       <button data-vteam="E">E队</button>
     </div>
-    <div class="buttons">
+    <div class="vehGrid" id="vehCatalog"></div>
+    <div class="markActions">
       <button id="vehMarkClearTeam">清除本队路径</button>
       <button id="vehMarkClearAll">清除全部路径</button>
     </div>
-    <div class="vehGrid" id="vehCatalog"></div>
-  </div>
+  </section>
   </section>
   <section id="paneVehicles" class="commander-only" hidden>
-    <div class="note" style="font-weight:600">载具部署点 <span style="margin-left:8px;font-weight:400"><span style="color:#2ecc71">●</span>攻　<span style="color:#e74c3c">●</span>守　<span style="color:#f0c75e">●</span>通</span></div>
+    <h2 class="splitTitle">载具部署点 <span style="margin-left:8px;font-weight:400"><span style="color:#2ecc71">●</span>攻　<span style="color:#e74c3c">●</span>守　<span style="color:#f0c75e">●</span>通</span></h2>
     <div class="buttons" id="vehicleCampFilter">
       <button data-vehcamp="both">双方</button>
       <button data-vehcamp="attack">攻方</button>
@@ -782,14 +903,15 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
           <div class="note" id="vehList">当前图暂无固定载具部署数据。</div>
   </section>
   <section id="paneCut" hidden>
-  <h2>场景切面</h2>
-  <div class="note">切面按高度切除地形/建筑；「切除几何」额外切边界、体积、标签。默认不切这些叠加几何；「保留地形 / 保留建筑」可豁免对应地形/建筑。</div>
+  <h2>切面范围</h2>
+  <div class="markHelp">高于切面的地形和建筑会隐藏，可分别保留。开启「切除几何」后，边界、体积和标签也会随高度裁切。</div>
   <div class="buttons cutFilterRow">
     <button id="cutGeometry" title="额外切除边界、体积、标签等叠加几何；地形/建筑始终按高度切除">切除几何</button>
     <button id="cutKeepTerrain" title="保留地形：开启时地形不参与切除">保留地形</button>
     <button id="cutKeepBuildings" title="保留建筑：开启时建筑/事件场景不参与切除">保留建筑</button>
   </div>
   <div class="note" id="cutFilterNote">当前：全部保留（不会切除任何几何）。</div>
+  <h2>切面高度</h2>
   <div id="cutPanel">
     <div class="cutValueRow">
       <input id="cutValue" type="number" step="0.01" inputmode="decimal" aria-label="切面高度（米）" />
@@ -819,23 +941,22 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
   </div>
   </section>
   <section id="paneLabels" hidden>
-  <h2>文字标签</h2>
-  <div class="note">在地图任意点位安插文字标签，用来约定点位名称、做对内培训。标签按「地图 → 阶段」保存进当前方案；切换顶部阶段会切换到该阶段的那一组标签（「全部阶段」是单独一组）。</div>
-  <div class="row"><label>当前阶段</label><span id="labelStageBadge" class="labelStageTag">全部阶段</span></div>
+  <h2 class="splitTitle">阶段标签<span id="labelStageBadge" class="labelStageTag">全部阶段</span></h2>
+  <div class="markHelp">标签按地图和阶段分别保存到方案。「全部阶段」也有独立的一组标签。</div>
   <div class="buttons">
     <button id="labelPlace">＋ 添加标签</button>
     <button id="labelClear">清空本阶段</button>
   </div>
-  <div class="note" id="labelHint">点「添加标签」后在地图上点选位置；添加后可在下方列表里改名字。</div>
+  <div class="markHelp" id="labelHint" aria-live="polite">点「添加标签」后在地图上选点，在下方列表改名。</div>
   <div id="labelList"></div>
   <h2>显示</h2>
   <div class="buttons">
     <button id="labelKeep">保留显示到其他功能页</button>
   </div>
-  <div class="note" id="labelKeepNote">默认只在「文字标签」页显示；开启后切到部署系统、阵地支援等页面仍保留。刷新页面后总会先隐藏，进入本功能再自动显示。</div>
+  <div class="note" id="labelKeepNote">标签仅在本页显示。开启后可跨页查看，刷新后恢复默认。</div>
   </section>
   <section id="paneSupport" class="commander-only" hidden>
-    <h2>阵地支援</h2>
+    <h2>支援类型</h2>
     <div class="buttons fsSkillGrid" id="fsSkills">
       <button data-fs="guided" class="on">制导导弹</button>
       <button data-fs="artillery">炮兵齐射</button>
@@ -852,6 +973,7 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
       <label>载具</label>
       <select id="fsVehicle" style="flex:1"></select>
     </div>
+    <h2>落点与预览</h2>
     <div class="buttons">
       <button id="fsPlace">选择落点</button>
       <button id="fsPlay">播放预览</button>
@@ -938,10 +1060,7 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
     </div>
   </section>
   <section id="paneBallistics" class="commander-only" hidden>
-    <div class="buttons">
-      <button id="balOriginLabelToggle" class="on">点位标签</button>
-    </div>
-    <h2>弹道项目</h2>
+    <h2 class="splitTitle">弹道项目<button id="balOriginLabelToggle" class="on">点位标签</button></h2>
     <div class="row">
       <label>项目</label>
       <select id="balProject" style="flex:1">
@@ -972,7 +1091,7 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
         <input type="range" id="scnYaw" min="-180" max="180" step="1" value="0" />
         <span>°</span>
       </div>
-      <div class="note" id="scnInfo">未选择武器</div>
+      <div class="note" id="scnInfo"></div>
       <div class="note result" id="scnResult">未计算</div>
     </section>
 
@@ -997,7 +1116,7 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
         <input type="range" id="bldYaw" min="-180" max="180" step="1" value="0" />
         <span>°</span>
       </div>
-      <div class="note" id="bldInfo">未选择武器</div>
+      <div class="note" id="bldInfo"></div>
       <div class="note result" id="bldResult">未计算</div>
     </section>
 
@@ -1022,7 +1141,7 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
         <input type="range" id="vehYaw" min="-180" max="180" step="1" value="0" />
         <span>°</span>
       </div>
-      <div class="note" id="vehInfo">未选择武器</div>
+      <div class="note" id="vehInfo"></div>
       <div class="note result" id="vehResult">未计算</div>
     </section>
 
@@ -1044,28 +1163,29 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
         <input type="range" id="drnBoostRatio" min="0" max="100" step="1" value="50" />
         <span>%</span>
       </div>
-      <div class="note" id="drnInfo">未选择武器</div>
+      <div class="note" id="drnInfo"></div>
       <div class="note result" id="drnResult">未计算</div>
     </section>
   </section>
   <section id="panePlan" hidden>
-    <h2>方案管理</h2>
+    <h2>当前方案</h2>
     <div class="row">
-      <label>名称</label>
-      <input id="planName" type="text" value="未命名方案"
-        style="flex:1;background:#131b27;color:#cfe0f5;border:1px solid #223047;border-radius:4px;padding:5px 7px;font-size:13px;" />
+      <label for="planName">名称</label>
+      <input id="planName" type="text" value="未命名方案" />
     </div>
     <div class="buttons">
       <button id="planSave">保存方案</button>
       <button id="planNew">新建方案</button>
       <button id="planDelete">删除方案</button>
     </div>
-    <div class="note">方案只保存在当前浏览器本地（localStorage），且只保留最新一份；换浏览器、清缓存或换设备会丢失。</div>
+    <div class="note result" id="planStatus" role="status">未保存</div>
+    <div class="markHelp">当前浏览器只保留最新一份方案。清理缓存、换浏览器或设备前，请先导出备份。</div>
+    <h2>方案文件</h2>
     <div class="buttons">
       <button id="planImport">导入方案</button>
       <button id="planExport">导出方案</button>
     </div>
-    <div class="note">需要长期保存请点「导出方案」下载 JSON；之后可用「导入方案」恢复。</div>
+    <div class="note">导出为 JSON 文件，可在其他设备上导入恢复。</div>
     <input id="planFile" type="file" accept="application/json,.json" hidden />
     <h2>战术小地图</h2>
     <div class="row">
@@ -1082,8 +1202,9 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
       <button id="planExportMap">导出战术小地图</button>
     </div>
     <div class="note">保存到下载文件夹。同一地图、阶段和方案的同格式文件会被覆盖，整图与裁剪共用文件名。</div>
-    <div class="note">方案按「地图 → 阶段」保存标点与文字标签；弹道解算标点（发射点、目标点、途径点）按地图独立保存，武器、仰角、巡航高度等设置全局共用。</div>
-    <div class="note result" id="planStatus">未保存</div>
+    <details class="planHelp"><summary>方案会保存哪些设置？</summary>
+      <div class="markHelp">标点和文字标签按地图和阶段保存。弹道发射点、目标点和途径点按地图保存。武器、仰角和巡航高度等设置全局共用。</div>
+    </details>
   </section>
 </div>
 
@@ -1102,16 +1223,27 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
     <button id="markToggle">开启标记</button>
   </div>
   <div id="labels"></div>
-  <div id="hud">左键旋转 · Shift+左键平移 · 滚轮缩放</div>
+  <div id="hud">左键旋转 · Shift + 左键或 WASD 平移 · 滚轮缩放</div>
   <div id="debugPick" hidden></div>
   <div id="minimap" hidden title="点击打开全屏战术地图">
     <div class="cap" id="minimapCap">战术地图 · M键 / 点击预览</div>
     <div id="minimapBody">
-      <img id="minimapImg" alt="minimap" />
       <canvas id="minimapCanvas" width="300" height="300"></canvas>
     </div>
   </div>
-  <button id="fpToggle">观察视角</button>
+  <div id="cameraAim" aria-hidden="true" hidden></div>
+  <button id="fpToggle" type="button" hidden>
+    <strong id="viewCurrent">观察视角</strong>
+    <span id="viewMotion"></span>
+    <span id="viewAction"></span>
+  </button>
+  <div id="cameraPad" hidden role="group" aria-label="触屏视角控制">
+    <div class="cameraStick" id="moveStick" aria-label="移动摇杆"><span>移动</span></div>
+    <div id="cameraLift">
+      <button type="button" id="cameraPlus" aria-label="放大">＋</button>
+      <button type="button" id="cameraMinus" aria-label="缩小">−</button>
+    </div>
+  </div>
   <div id="mapEmptyState" hidden>
     <div class="emptyTitle">未选择地图</div>
     <div class="emptyText">从右侧「地图」下拉选择一张地图；未选择时不会加载地图资源。</div>
@@ -1133,9 +1265,15 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
   </div>
   <div id="mmLayerBar" aria-label="战术地图图层">
     <div class="mmLayerTitle">图层</div>
+    <button id="mmLayerOpening" hidden>开场站位</button>
     <button id="mmLayerDeploy">当前阶段部署点</button>
     <button id="mmLayerBigEvent">大事件判定区</button>
     <button id="mmLayer3D" class="on">三维地图标记</button>
+    <div id="mmBeacon">
+      <div class="mmLayerTitle">重生信标</div>
+      <div class="beaconTeams" id="mmBeaconTeams" aria-label="信标分队"></div>
+      <button id="mmBeaconUndo"></button>
+    </div>
   </div>
   <div id="mmFullStage">
     <canvas id="mmFullCanvas"></canvas>
@@ -1158,7 +1296,7 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
     <button id="mmInkUndo" title="撤销">↶</button>
     <button id="mmInkClear" title="清空平面标记">清空</button>
   </div>
-  <div id="mmFullHint">拖拽任意位置平移地图 · 滚轮缩放 · M 键开关 · Esc 关闭</div>
+  <div id="mmFullHint">滚轮缩放 · M 键开关 · Esc 关闭</div>
 </div>
 
 <button id="railToggle" title="打开地图设置侧栏" aria-controls="rightRail" aria-expanded="false">地图设置</button>
@@ -1205,7 +1343,7 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
         <option value="144">144</option>
       </select>
     </div>
-    <h2>天空</h2>
+    <h2>环境与画面</h2>
     <div class="row">
       <label>天空</label>
       <select id="skyPreset" style="flex:1">
@@ -1260,12 +1398,14 @@ NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 中也可为浏览器�
 <script type="module">
 
 import * as THREE from 'three';
-import {nativeMaps} from './map_native.js?v=202612263';
-import {openV2,browserGround} from './mfpk_v2.js?v=202612263';
+import { createBeacons } from './squad_markers.js?v=beacon4';
+import {nativeMaps} from './map_native.js?v=202612281';
+import {openV2,browserGround} from './mfpk_v2.js?v=202612281';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildDeployment } from './deploy_system.js';
+import { buildDeployment, buildOpening } from './deploy_system.js?v=20261228d';
+import { infantryView, openingView } from './infantry_deployment.js?v=20261228e';
 import { createFieldSupport } from './field_support.js?v=20261224e';
 import { sweepSupport } from './support_collision.js?v=20261224c';
 
@@ -1286,14 +1426,22 @@ let modeStateToken = 0;
 let baseMinimapCfg = null;
 let baseMinimapRange = 150;
 let tdmReturnView = null;
-const mapCodes = ["Iceland", "Cracked", "Gibraltar", "Shafted", "Crest", "Retrowar", "Derail", "NavalBattle", "Fault", "Mogadishu"];
+const mapCodes = ["Iceland", "Cracked", "Gibraltar", "Shafted", "Crest", "Retrowar", "Derail", "NavalBattle", "Mogadishu"];
 const requestedMapRaw = PAGE_PARAMS.get('map');
 const requestedMap = requestedMapRaw && requestedMapRaw.toLowerCase() !== 'none' ? requestedMapRaw : '';
 const MAP = requestedMap
   ? (mapCodes.find(code => code.toLowerCase() === requestedMap.toLowerCase()) || '')
   : '';
+const IS_SKYLINE = MAP === 'Skyline' || MAP === 'SkylineCity';
 let MAP_ROOT = MAP ? './map/' + MAP + '/' : '';
-const MAP_ASSET_VERSION = 'web_202612263';
+const MAP_ASSET_VERSION = 'web_202612281';
+async function readPackedJson(url) {
+  const r=await fetch(versionedMapUrl(url+'.gz'));
+  if(!r.ok)throw Error('地图清单读取失败 '+r.status);
+  const data=await r.arrayBuffer();
+  if(new Uint8Array(data)[0]!==31)return JSON.parse(new TextDecoder().decode(data));
+  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+}
 function versionedMapUrl(url) {
   if (!url) return url;
   return url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(MAP_ASSET_VERSION);
@@ -1556,13 +1704,14 @@ function layoutModePanels() {
   arrangeMapPane();
 }
 
-/* 地图功能页顺序：视角 → 攻防阶段 → 步兵标记 → 载具标记 → 小地图原位置 → 踩点模拟 → 飞行提示
+/* 地图功能页顺序：视角 → 攻防阶段 → 步兵标记 → 重生信标 → 载具标记 → 小地图原位置 → 踩点模拟 → 飞行提示
    小地图设置已移到右侧「地图设置」栏，这里用留在地图页的空锚点维持顺序。 */
 function arrangeMapPane() {
   const pane = document.getElementById('paneMap');
   if (!pane) return;
   const stage = document.getElementById('stageSection');
   const infantry = document.getElementById('infantryMarkSection');
+  const beacon = document.getElementById('beaconPanel');
   const vehicle = document.getElementById('vehicleMarkSection');
   const mini = document.getElementById('paneMapMinimapSlot');
   const capLegend = document.getElementById('capLegend');
@@ -1571,6 +1720,7 @@ function arrangeMapPane() {
   if (mini) {
     if (stage) pane.insertBefore(stage, mini);
     if (infantry) pane.insertBefore(infantry, mini);
+    if (beacon) pane.insertBefore(beacon, mini);
     if (vehicle) pane.insertBefore(vehicle, mini);
   }
   // 图例统一放在踩点结果下面、据点表上面（TDM 下踩点区和图例都是隐藏的）。
@@ -1688,9 +1838,11 @@ document.addEventListener('pointerdown', (event) => {
   if (navDrawer.contains(event.target) || navToggle.contains(event.target)) return;
   if (event.clientX > navDrawer.offsetWidth) hideNav(true);
 });
+const compactTouch = matchMedia('(any-pointer: coarse) and (max-width: 1100px)');
 const sidePanel = document.getElementById('panel');
 const sidePanelToggle = document.getElementById('panelToggle');
 function setPanelCollapsed(collapsed, persist = true) {
+  if (!collapsed && compactTouch.matches) setRailOpen(false, false);
   sidePanel.classList.toggle('collapsed', collapsed);
   sidePanelToggle.classList.toggle('collapsed', collapsed);
   edgeDock.classList.toggle('collapsed', collapsed);
@@ -1703,7 +1855,7 @@ function setPanelCollapsed(collapsed, persist = true) {
 }
 sidePanelToggle.addEventListener('click', () => setPanelCollapsed(!sidePanel.classList.contains('collapsed')));
 try {
-  if (localStorage.getItem('df_tactical_panel_collapsed') === '1') setPanelCollapsed(true, false);
+  if (compactTouch.matches || localStorage.getItem('df_tactical_panel_collapsed') === '1') setPanelCollapsed(true, false);
 } catch (error) { /* 忽略 */ }
 sidePanel.addEventListener('scroll', () => {
   clearTimeout(tabScrollTimer);
@@ -1734,6 +1886,7 @@ function flushLayoutState() {
   saveRailScroll();
 }
 function setRailOpen(open, persist = true) {
+  if (open && compactTouch.matches) setPanelCollapsed(true, false);
   rightRail.classList.toggle('open', open);
   railToggle.classList.toggle('on', open);
   document.body.classList.toggle('rail-open', open);
@@ -1755,7 +1908,7 @@ railToggle.addEventListener('click', () => {
 });
 railClose.addEventListener('click', () => setRailOpen(false, true));
 try {
-  if (localStorage.getItem('df_tactical_rail_open') === '1') setRailOpen(true, false);
+  if (!compactTouch.matches && localStorage.getItem('df_tactical_rail_open') === '1') setRailOpen(true, false);
 } catch (error) { /* 忽略 */ }
 Promise.all([
   fetch('./map/map.json').then((r) => r.json()),
@@ -1887,21 +2040,18 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.495;
 controls.enablePan = true;
-// OrbitControls 把 Shift+左键映射为 RIGHT 平移；保留该项，但在捕获阶段拦截
-// 真正的物理右键，避免浏览器菜单与右键拖拽异常。
-controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
-renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (e.button === 2) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  }
-}, true);
+// 观察时沿水平面拖动，防止斜视平移把焦点带到空中或地下。
+controls.screenSpacePanning = false;
+controls.minDistance = 1;
+controls.maxDistance = 15000;
+// OrbitControls 在按下 Shift 时自动把 ROTATE 切换为 PAN。
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.ROTATE };
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 let fpSpeed = 75;
 let viewMode = 'observe';
 let fpYaw = 0, fpPitch = 0;
-let fpDragging = false, fpLastX = 0, fpLastY = 0;
-let fpNoclip = false;   // 穿透地面：开启后第一人称不受地形高度约束
+let fpPointer = null, fpLastX = 0, fpLastY = 0;
 const keys = {};
 
 const hemiLight = new THREE.HemisphereLight(0xdce8ff, 0x46505f, 1.5);
@@ -1925,10 +2075,31 @@ scene.add(root);
 let currentMark = null;
 let marking = false;
 let markPointerStart = null;
+let sceneDragged = false;
+let lastSceneTap = null;
 let suppressMarkClick = false;
 const MARK_COLORS = { A: 0xff5252, B: 0x4db6ff, C: 0xffd54f, D: 0x69f0ae, E: 0xce93ff };
 const markPoints = { A: [], B: [], C: [], D: [], E: [] };
 const markLabels = [];
+const BEACON_SIZE = { scene: 14, mini: 7, full: 10, export: 10 };
+const beacons = createBeacons({
+  THREE, colors:MARK_COLORS, addIcon:addTeamIcon,
+  onSelect(team) {
+    if (team && mmFullOpen) {
+      mmInkTool = 'none';
+      mmInkUpdateUi();
+      setMmLayer('markers', true);
+    }
+    setMarking(!!team, team);
+  },
+  onChange() {
+    syncMarks();
+    persistPlan();
+    updatePlanStatus();
+    if (mmFullOpen) drawMinimapFull();
+  },
+});
+scene.add(beacons.group);
 let markGroup = new THREE.Group();
 scene.add(markGroup);
 
@@ -2447,28 +2618,32 @@ function setImageStyle(name, persist = true) {
 }
 
 // Keep all source transforms available to picking/cutting outside the draw.
-const skyInstanceCull = MAP === 'Skyline' && earlyParams.get('instanceCull') === '1';
+const skyInstanceCull = IS_SKYLINE && earlyParams.get('instanceCull') === '1';
 const skylineBatches = new WeakMap();
 const skylineFrustum = new THREE.Frustum(), skyProjection = new THREE.Matrix4();
 const skySphere = new THREE.Sphere(), skyTransform = new THREE.Matrix4();
 // Scope sharing to one package. Texture switches, clipping and unloading
 // in another tier or event must never mutate this group's materials.
-function shareMapMaterials(group) {
+const shareNativeMaterials = earlyParams.get('shareMaterials') !== '0';
+function shareMapMaterials(group, native=false) {
   if (earlyParams.get('shareMaterials') === '0') return;
   const bySource = new Map();
   const stats = {eligible:0, shared:0};
   group.traverse(mesh => {
     const m = mesh.material;
-    if (!mesh.isMesh || !m || m.type !== 'MeshStandardMaterial' || m.transparent || !m.depthWrite ||
-        m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ||
-        m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey) return;
+    if (!mesh.isMesh || !m || m.type !== 'MeshStandardMaterial' || m.transparent || !m.depthWrite) return;
+    const recipe = native && shareNativeMaterials && nativeLibrary?.recipeKey(m);
+    if (!recipe && (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ||
+        m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey)) return;
     const t = m.map;
-    if (!t?.source || t.mipmaps.length || t.isVideoTexture || m.clippingPlanes) return;
+    if (!t?.source || (!recipe && t.mipmaps.length) || t.isVideoTexture || m.clippingPlanes) return;
     if (Object.values(m).some(value => value !== t && value?.isTexture)) return;
     // The low tier keeps a reference to its original texture in userData.
     // Don't serialize that reference (it can encode an entire image).
     const userData = m.userData.map === t ? {...m.userData, map:null} : m.userData;
-    const fields = {...m, name:null, uuid:null, _listeners:null, userData,
+    const fields = recipe ? {...m, name:null, uuid:null, _listeners:null, userData,
+      color:m.color.toArray(), emissive:m.emissive.toArray(), map:recipe} :
+      {...m, name:null, uuid:null, _listeners:null, userData,
       map:{...t, source:null, uuid:null, name:null, _listeners:null}};
     let pool = bySource.get(t.source);
     if (!pool) bySource.set(t.source, pool = new Map());
@@ -2505,118 +2680,202 @@ function prepareSkylineBatch(mesh) {
 // persistence continue to use the original InstancedMesh objects and IDs.
 const mapDrawPlans = new WeakMap();
 const allowMapBatch = earlyParams.get('batch') !== '0';
-function buildMapDrawPlan(group) {
-  if (!allowMapBatch || !renderer.capabilities.isWebGL2 ||
-      !renderer.extensions.has('WEBGL_multi_draw') || !THREE.BatchedMesh) return;
-  const candidates = new Map(), matrix = new THREE.Matrix4();
+// Static, render-only copy. Keep the original float matrices in a vertex
+// attribute so the same instancing shader runs for merged and regular draws.
+// This avoids rounding world positions or changing the native layer shader.
+function mergeMapMeshes(members, vertices, indices) {
+  const geo=new THREE.BufferGeometry();
+  const keys=Object.keys(members[0].geometry.attributes);
+  for(const key of keys) {
+    const size=members[0].geometry.attributes[key].itemSize;
+    geo.setAttribute(key,new THREE.BufferAttribute(new Float32Array(vertices*size),size));
+  }
+  const matrices=new Float32Array(vertices*16);
+  geo.setAttribute('instanceMatrix',new THREE.BufferAttribute(matrices,16));
+  const ids=vertices>65535?new Uint32Array(indices):new Uint16Array(indices);
+  let offset=0, next=0;
+  const bounds=new THREE.Sphere();
+  for(const mesh of members) {
+    const src=mesh.geometry;
+    bounds.union(mesh.boundingSphere);
+    // One-based destination IDs. The previous instance's IDs are all <= start.
+    const remap=new Uint32Array(src.attributes.position.count);
+    const index=src.index.array;
+    for(let i=0;i<mesh.count;i++) {
+      const mat=mesh.instanceMatrix.array.subarray(i*16,i*16+16);
+      const start=next;
+      for(const v of index) {
+        if(remap[v]<=start) {
+          for(const key of keys) {
+            const attr=src.attributes[key], size=attr.itemSize;
+            const a=v*(attr.data?.stride??size)+(attr.offset??0);
+            const dest=geo.attributes[key].array;
+            for(let j=0;j<size;j++) dest[next*size+j]=attr.array[a+j];
+          }
+          matrices.set(mat,next*16);
+          remap[v]=++next;
+        }
+        ids[offset++]=remap[v]-1;
+      }
+    }
+  }
+  if(next>vertices || offset!==indices)throw Error('Static batch size mismatch');
+  geo.setIndex(new THREE.BufferAttribute(ids,1));
+  const batch=new THREE.InstancedMesh(geo,members[0].material,1);
+  batch.boundingSphere=bounds;
+  batch.matrixAutoUpdate=false;
+  batch.parent=members[0].parent;
+  return batch;
+}
+// Sort small parts first. A group may span up to 256 m per axis, but it
+// can straddle a grid line. The cap applies to centres, not model extents.
+function clusterMapParts(parts) {
+  const groups=[];
+  parts.sort((a,b)=>a.bytes-b.bytes || a.mesh.userData.meshIndex-b.mesh.userData.meshIndex);
+  for(const part of parts) {
+    const {x,z}=part.mesh.boundingSphere.center;
+    let best, distance=Infinity;
+    for(const g of groups) {
+      if(x<g.x1-256 || x>g.x0+256 || z<g.z1-256 || z>g.z0+256)continue;
+      const d=(2*x-g.x0-g.x1)**2+(2*z-g.z0-g.z1)**2;
+      if(d<distance) { best=g;distance=d; }
+    }
+    if(!best)groups.push(best={x0:x,x1:x,z0:z,z1:z,items:[]});
+    best.x0=Math.min(best.x0,x);best.x1=Math.max(best.x1,x);
+    best.z0=Math.min(best.z0,z);best.z1=Math.max(best.z1,z);
+    best.items.push(part);
+  }
+  return groups;
+}
+
+// Reserve most memory for the high tier. All resident events and low-tier
+// additions together share one smaller pool, including hidden stages.
+const mapBufferMiB = gpuTier==='discrete' ? 112 : 48;
+const auxiliaryLimit = (gpuTier==='discrete'?24:12)*1024*1024;
+let auxiliaryBytes=0;
+function prepareMapDraws(group,high=false) {
+  shareMapMaterials(group,true);
+  if (!allowMapBatch || !shareNativeMaterials || skyInstanceCull ||
+      !renderer.capabilities.isWebGL2 || group.children.length<2) return;
+  const limit=high?mapBufferMiB*1024*1024:Math.min(auxiliaryLimit/3,auxiliaryLimit-auxiliaryBytes);
+  if(limit<=0)return;
+  const candidates=new Map();
   for (const mesh of group.children) {
     const m=mesh.material, geo=mesh.geometry, a=geo?.attributes;
-    if (!mesh.isInstancedMesh || mesh.instanceColor || mesh.count>8 || !mesh.count ||
+    if (!mesh.isInstancedMesh || !mesh.boundingSphere || mesh.instanceColor || !mesh.count ||
         !m?.isMeshStandardMaterial || m.transparent || !m.depthWrite || !geo.index ||
-        geo.drawRange.start || geo.drawRange.count<geo.index.count ||
-        !a.position || !a.normal || !a.uv || Object.keys(a).length!==3 ||
-        Object.values(a).some(x=>x.normalized || !(x.array instanceof Float32Array))) continue;
-    let list=candidates.get(m);
-    if (!list) candidates.set(m,list=[]);
-    const bytes=mesh.count*(34*a.position.count+4*geo.index.count+64);
-    list.push({mesh,bytes});
+        geo.drawRange.start || geo.drawRange.count<geo.index.count || geo.index.itemSize!==1 ||
+        a.position?.itemSize!==3 || a.normal?.itemSize!==3 || a.uv?.itemSize!==2 ||
+        (a.dfCoords && a.dfCoords.itemSize!==4) || Object.keys(a).length!==(a.dfCoords?4:3) ||
+        Object.values(a).some(x=>x.normalized || !(x.array instanceof Float32Array) ||
+                                   x.count!==a.position.count)) continue;
+    const vertices=Math.min(a.position.count,geo.index.count);
+    const bytes=mesh.count*((a.dfCoords?112:96)*vertices+4*geo.index.count+64);
+    // Preserve efficient instancing of heavily repeated models.
+    if(mesh.count>8 || bytes>Math.min(limit,1024*1024))continue;
+    const key=[m.id,!!a.dfCoords,mesh.renderOrder,mesh.layers.mask,mesh.userData.quake||''].join('/');
+    let parts=candidates.get(key);
+    if(!parts)candidates.set(key,parts=[]);
+    parts.push({mesh,vertices,bytes});
   }
-  const plan={draw:[],batches:[],packed:new Set(),bytes:0};
-  const limit=112*1024*1024;
-  // Buy the first three meshes as a unit. Further draws cost only the
-  // extra geometry; a large outlier must not consume a whole map's budget.
-  const lists=[], options=[];
-  for (const list of candidates.values()) {
-    if (list.length<3) continue;
-    list.sort((a,b)=>a.bytes-b.bytes);
-    const selected=[];
-    lists.push(selected);
-    const bytes=list[0].bytes+list[1].bytes+list[2].bytes;
-    options.push({selected,items:list.slice(0,3),bytes,cost:bytes/2});
-    for (const item of list.slice(3)) {
-      options.push({selected,items:[item],bytes:item.bytes,cost:Math.max(item.bytes,bytes/2)});
+  const options=[], lists=[];
+  for(const parts of candidates.values()) {
+    if(parts.length<2)continue;
+    for(const {items} of clusterMapParts(parts)) {
+      if(items.length<2)continue;
+      const selected=[];
+      lists.push(selected);
+      const cost=items[0].bytes+items[1].bytes;
+      options.push({selected,items:items.slice(0,2),bytes:cost,cost});
+      for(const item of items.slice(2))
+        options.push({selected,items:[item],bytes:item.bytes,cost:Math.max(item.bytes,cost)});
     }
   }
   options.sort((a,b)=>a.cost-b.cost);
   let remaining=limit;
-  for (const {selected,items,bytes} of options) {
-    if (bytes>remaining || (!selected.length && items.length===1)) continue;
+  for(const {selected,items,bytes} of options) {
+    if(bytes>remaining || (!selected.length && items.length===1))continue;
     selected.push(...items);
     remaining-=bytes;
   }
+  const plan={group,batches:[],packed:new Set(),draw:[],bytes:limit-remaining,high};
   try {
-    for (const list of lists) {
-      let vertices=0,indices=0,count=0,bytes=0;
+    for(const list of lists) {
+      if(list.length<2)continue;
+      let vertices=0,indices=0;
       const members=[];
-      for (const item of list) {
+      for(const item of list) {
         const mesh=item.mesh;
         members.push(mesh);
-        vertices+=mesh.geometry.attributes.position.count*mesh.count;
+        vertices+=item.vertices*mesh.count;
         indices+=mesh.geometry.index.count*mesh.count;
-        count+=mesh.count;
-        bytes+=item.bytes;
       }
-      if (members.length<3) continue;
-      const batch=new THREE.BatchedMesh(count,vertices,indices,members[0].material);
+      const batch=mergeMapMeshes(members,vertices,indices);
+      batch.layers.mask=members[0].layers.mask;
+      batch.renderOrder=members[0].renderOrder;
       plan.batches.push({batch,members});
-      batch.sortObjects=false;
-      if (MAP==='Skyline') batch.perObjectFrustumCulled=skyInstanceCull;
-      batch.matrixAutoUpdate=false;
-      batch.parent=group;
-
-      for (const mesh of members) {
-        let geo=mesh.geometry;
-        // The bundled Three revision infers attribute constructors from the
-        // first geometry. Its destination must not be interleaved.
-        if (Object.values(geo.attributes).some(a=>a.isInterleavedBufferAttribute)) {
-          const plain=new THREE.BufferGeometry();
-          plain.setIndex(geo.index);
-          for (const [name,attr] of Object.entries(geo.attributes)) {
-            const out=new THREE.BufferAttribute(new Float32Array(attr.count*attr.itemSize),attr.itemSize);
-            const stride=attr.data?.stride ?? attr.itemSize;
-            const start=attr.offset ?? 0;
-            for(let i=0;i<attr.count;i++) for(let j=0;j<attr.itemSize;j++)
-              out.array[i*attr.itemSize+j]=attr.array[i*stride+start+j];
-            plain.setAttribute(name,out);
-          }
-          geo=plain;
-        }
-        for(let i=0;i<mesh.count;i++) {
-          mesh.getMatrixAt(i,matrix);
-          batch.setMatrixAt(batch.addGeometry(geo),matrix);
-        }
-        plan.packed.add(mesh);
-      }
-      plan.draw.push(batch);
-      plan.bytes+=bytes;
+      for(const mesh of members)plan.packed.add(mesh);
     }
-    if (!plan.batches.length) return;
-    for (const mesh of group.children) if (!plan.packed.has(mesh)) plan.draw.push(mesh);
+    if(!plan.batches.length)return;
+    plan.draw=group.children.filter(m=>!plan.packed.has(m));
+    plan.staticCount=plan.draw.length;
     mapDrawPlans.set(group,plan);
+    if(!high)auxiliaryBytes+=plan.bytes;
   } catch(error) {
-    for (const {batch} of plan.batches) batch.dispose();
+    disposeMapBatches(plan);
     console.warn('Map batching unavailable',error);
   }
 }
+function disposeMapBatches(plan) {
+  for(const {batch} of plan.batches) {
+    batch.geometry.dispose();
+    batch.dispose();
+  }
+}
+function releaseMapDraws(group) {
+  const plan=mapDrawPlans.get(group);
+  if(!plan)return;
+  mapDrawPlans.delete(group);
+  if(!plan.high)auxiliaryBytes-=plan.bytes;
+  disposeMapBatches(plan);
+}
+// Only stage/visibility and clipping changes can alter the source set or
+// replace its materials. Rebuild this short list on those changes, not on RAF.
+let drawRevision=0;
+function updateMapDraws(plan) {
+  plan.draw.length=plan.staticCount;
+  for(const {batch,members} of plan.batches) {
+    const first=members[0];
+    batch.material=first.material;
+    if(members.some(m=>m.visible!==first.visible || m.material!==first.material))
+      plan.draw.push(...members);
+    else if(first.visible)plan.draw.push(batch);
+  }
+  plan.revision=drawRevision;
+}
 function renderScene() {
-  const group=tierGroups.high;
-  const plan=group?.visible && mapDrawPlans.get(group);
-  if (!plan) return drawWithCulling();
-  const original=group.children;
-  for (const {batch,members} of plan.batches) {
-    batch.material=members[0].material;
-    let id=0;
-    for (const m of members) {
-      for (let i=0;i<m.count;i++) batch.setVisibleAt(id++,m.visible);
+  const changed=[];
+  try {
+    for(const group of [tierGroups.high,tierGroups.lowextra,cbdGroup,gasGroup,...Object.values(eventGroups)]) {
+      if(!group?.visible)continue;
+      const plan=mapDrawPlans.get(group);
+      if(!plan || group.children.length!==plan.staticCount+plan.packed.size)continue;
+      if(plan.revision!==drawRevision)updateMapDraws(plan);
+      plan.original=group.children;
+      group.children=plan.draw;
+      changed.push(plan);
+    }
+    return drawWithCulling();
+  } finally {
+    for(const plan of changed) {
+      plan.group.children=plan.original;
+      plan.original=null;
     }
   }
-  group.children=plan.draw;
-  try { return drawWithCulling(plan); }
-  finally { group.children=original; }
 }
 const lastCullMatrix = new THREE.Matrix4();
 let cullVersion=0;
-function drawWithCulling(plan) {
+function drawWithCulling() {
   if (!skyInstanceCull) return drawMapScene();
   camera.updateMatrixWorld();
   skyProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
@@ -2631,7 +2890,7 @@ function drawWithCulling(plan) {
       if (!group?.visible) continue;
       for (const batch of skylineBatches.get(group)||[]) {
         const {mesh,n,spheres,source,packed,ids}=batch;
-        if (!mesh.visible || plan?.packed.has(mesh)) continue;
+        if (!mesh.visible) continue;
         if (batch.version===cullVersion) {
           mesh.count=batch.used;
           mesh.instanceMatrix.array=packed;
@@ -2874,7 +3133,7 @@ function applyBuildingVisibility() {
   root.visible = lowTierEnabled && buildingsVisible;
   if (tierGroups.high) tierGroups.high.visible = tierState.high && buildingsVisible;
   if (tierGroups.lowextra) tierGroups.lowextra.visible = lowTierEnabled && buildingsVisible;
-  if (MAP === 'Skyline') skyVisibility();
+  if (IS_SKYLINE) skyVisibility();
   collidableDirty = true;
   supportSceneRevision++;
 }
@@ -3399,7 +3658,7 @@ async function loadFlightData() {
  * ------------------------------------------------------------------ */
 /* MFPK 单文件数据包（可选快速通道）：整档几何 + 其引用的底色贴图打成一个
  * 二进制文件，浏览器每档只发 1 次请求，减少数百/上千次 HTTP 往返。 */
-import {importHigh,importDirectory} from './mfpk_static.js?v=202612263';
+import {importHigh,importDirectory} from './mfpk_static.js?v=202612281';
 const mfpkCache = {};
 let importedV2=false, legacyHigh=null;
 const tierButton=document.getElementById('tierHigh');
@@ -3451,7 +3710,7 @@ let nativeLibrary;
 async function parseMfpk(url) {
   const legacy = legacyHigh && url.endsWith('_high.mfpk');
   const native = !legacy && !url.endsWith('_low.mfpk');
-  if(native)nativeLibrary??=nativeMaps(THREE,renderer,MAP_ROOT,profile.anisotropy);
+  if(native)nativeLibrary??=nativeMaps(THREE,renderer,MAP_ROOT,profile.anisotropy,shareNativeMaterials);
   const v2=legacy?null:await openV2(MAP_ROOT,url,native?nativeLibrary:null);
   if(native)await nativeLibrary.start();
   let buf;
@@ -3488,7 +3747,7 @@ async function parseMfpk(url) {
   let slimTexture=null;
   // GLTFLoader's image cache normally ends at each individual GLB.
   // Share decoded Sources within ONE package, leaving samplers independent.
-  if (native || earlyParams.get('shareMaterials') !== '0' || MAP === 'Skyline') {
+  if (native || earlyParams.get('shareMaterials') !== '0' || IS_SKYLINE) {
     const textures = new Map(), decoder = new THREE.TextureLoader(manager);
     const getTexture=uri=>{
       if (!textures.has(uri)) textures.set(uri, Promise.resolve((native && nativeLibrary.placeholder(uri)) || decoder.loadAsync(uri)));
@@ -3586,13 +3845,13 @@ function instanceFromGltf(group, entry, insts, name, meshIndex, gltf, overlapRul
   if (!filteredInsts.length) return;
   // These two glass overlays are coplanar with textured building windows;
   // their missing baked window inputs caused visible depth fighting.
-  if (MAP === 'Skyline' && name === 'high'
+  if (IS_SKYLINE && name === 'high'
       && (entry.name === 'SM_H_Building_Skyline_S3_Skyline_02A_Glass'
           || entry.name === 'SM_H_Building_Skyline_S3_Skyline_02C_Glass')) return;
   const addPart = (node) => {
     if (!node.isMesh) return;
     // The unbaked Skyline_01 window faces overlap its textured facade.
-    if (MAP === 'Skyline' && name === 'high'
+    if (IS_SKYLINE && name === 'high'
         && entry.name === 'SM_H_Building_Skyline_S3_Skyline_01_Glass'
         && node.material?.userData?.dfMaterialStatus === 'missing_baked_input') return;
     nativeLibrary?.bind(node,entry);
@@ -3715,6 +3974,7 @@ async function switchCollapsePhase() {
   applyCollapseVisibility();
 }
 function applyMeshHides() {
+  drawRevision++;
   let patterns = [];
   if (phasePlan && activePhase && activePhase.hide) {
     patterns = (activePhase.hide || []).map(String);
@@ -3729,7 +3989,7 @@ function applyMeshHides() {
     }
     // 名称隐藏只作用于基础地图（完好建筑）；事件 overlay 的残骸由 applyOverlays 的 group.visible 控制
     if (node.mesh.userData.tier === 'event') continue;
-    node.mesh.visible = !(MAP === "Skyline" && skyActive.has("WaveAfter") && skyBeforePieces.has(node.name)) && !patterns.some((p) => node.name.includes(p));
+    node.mesh.visible = !(IS_SKYLINE && skyActive.has("WaveAfter") && skyBeforePieces.has(node.name)) && !patterns.some((p) => node.name.includes(p));
   }
   collidableDirty = true;
   supportSceneRevision++;
@@ -3819,7 +4079,7 @@ async function loadLowPatch(specName, pkgName, groupName, tierName) {
     try { await Promise.all(workers); }
     finally { pkg.release(); }
     await pkg.ready(group);
-    shareMapMaterials(group);
+    prepareMapDraws(group);
     return group;
   } catch (error) {
     return null;
@@ -3921,12 +4181,13 @@ async function selectTier(name) {
   tierState.high = name === 'high';
   if (tierGroups.high) tierGroups.high.visible = tierState.high && buildingsVisible;
   if (tierGroups.lowextra) tierGroups.lowextra.visible = lowTierEnabled && buildingsVisible;
-  if (MAP === 'Skyline') skyVisibility();
+  if (IS_SKYLINE) skyVisibility();
   const range = lodDoc?.high?.filterRange || lodDoc?.high?.skylineRange;
   if (range) {
     document.getElementById('skyRangeRow').hidden = false;
     document.getElementById('skyRangeValue').textContent =
-      range.coefficient.toFixed(2) + (range.method === 'IQR' ? (' · IQR' + (range.bounds === 'AABB' ? ' / AABB' : '') + ' · ') + Math.round(range.radius * range.coefficient) + ' m' : range.baseMargin ? ' · 基地保护 ' + range.baseMargin + ' m' : ' · 无额外保护') +
+      (range.method === 'envelope' ? ((range.operation === 'intersection' ? '包络 ∩ 旧圆 · 外扩 ' : '边界包络 · 外扩 ') + range.margin + ' m · ' + (range.areaM2 / 1e6).toFixed(2) + ' km²') :
+       range.coefficient.toFixed(2) + (range.method === 'IQR' ? (' · IQR' + (range.bounds === 'AABB' ? ' / AABB' : '') + ' · ') + Math.round(range.radius * range.coefficient) + ' m' : range.baseMargin ? ' · 基地保护 ' + range.baseMargin + ' m' : ' · 无额外保护')) +
       (name === 'low' ? ' · 低精度 ' + root.children.length + ' 瓦片 · ' +
        (tierGroups.lowextra ? lodDoc.lowextra.instances.length : 0) + ' 补件' :
        ' · 高精度 ' + lodDoc.high.instances.length.toLocaleString('en-US') + ' 实例');
@@ -4067,7 +4328,7 @@ async function loadTierModels({jobs,byMesh,spec,pkg,name,group,glassOverlapRules
 }
 
 async function loadTier(name) {
-  if (!lodDoc) lodDoc = await (await fetch(versionedMapUrl(MAP_ROOT + 'lod.json'))).json();
+  if (!lodDoc) lodDoc = await readPackedJson(MAP_ROOT + 'lod.json');
   if ('mid' in lodDoc) throw new Error('此地图仍为旧三档格式，请换用低、高两档地图包');
   if (tierGroups[name]) {
     tierGroups[name].visible = tierState[name];
@@ -4097,9 +4358,9 @@ async function loadTier(name) {
       byMesh.get(inst[0]).push(inst);
     }
     const glassOverlapRules = new Map();
-    if (MAP === 'Skyline' && name === 'high' && earlyParams.get('glassOverlap') !== 'off') {
+    if (IS_SKYLINE && name === 'high' && earlyParams.get('glassOverlap') !== 'off') {
       const response = await fetch(MAP_ROOT + 'glass_overlap_masks.json');
-      if (!response.ok) throw new Error('缺少天际港玻璃共面清单');
+      if (!response.ok) throw new Error('缺少玻璃共面清单');
       const manifest = await response.json();
       const instancesByName = new Map([...byMesh].map(([idx, rows]) => [spec.meshes[idx].name, rows]));
       for (const [glassName, rule] of Object.entries(manifest.assets || {})) {
@@ -4115,9 +4376,8 @@ async function loadTier(name) {
     });
     if (total && missing + failed === total) throw new Error(`${tierLabel} 没有可载入网格`);
     await pkg.ready(group);
-    shareMapMaterials(group);
+    prepareMapDraws(group,name==='high');
     if (name === 'high') {
-      buildMapDrawPlan(group);
       const info=group.userData.geometryLoad;
       const cell=document.getElementById('geometryWorkerStats');
       cell.textContent=info.threads ? `${info.threads} 线程 · ${info.decoded} 个模型` : '主线程';
@@ -4163,8 +4423,10 @@ function skyVisibility() {
 // C1/C2 -> C3 is one world transition. Keep the later city stages in the post-event state.
 async function skyUpdate(stage = stageFilter) {
   const seq = ++skyGeneration;
-  const after = Number(stage) >= 4;
-  const codes = after ? ['WaveAfter','BridgeAfter'] : ['WaveBefore','BridgeBefore'];
+  const after = MAP === 'SkylineCity' || Number(stage) >= 4;
+  const codes = (after ? ['WaveAfter','BridgeAfter'] : ['WaveBefore','BridgeBefore'])
+    .filter(code => !mapManifest?.eventLayers || mapManifest.eventLayers.includes(code));
+  if (!codes.includes(after ? 'WaveAfter' : 'WaveBefore')) return false;
   const status = document.getElementById('skyStatus');
   status.hidden = codes.every(c=>skyActive.has(c));
   status.textContent = '正在切换场景…';
@@ -4228,9 +4490,10 @@ async function loadEventOverlay(eventCode) {
   });
   try { await Promise.all(workers); }
   finally { pkg.release(); }
-  if ((MAP === 'Skyline' || MAP === 'Collapse') && failedMeshes) { clearEventOverlay(eventCode); return; }
+  if ((IS_SKYLINE || MAP === 'Collapse') && failedMeshes) { clearEventOverlay(eventCode); return; }
   await pkg.ready(group);
-  shareMapMaterials(group);
+  if(eventGroups[eventCode]!==group)return;
+  prepareMapDraws(group);
   if (cutState.on) applySceneCut();
   collidableDirty = true;
   supportSceneRevision++;
@@ -4240,11 +4503,13 @@ function clearEventOverlay(eventCode) {
   if (eventCode) {
     const group = eventGroups[eventCode];
     if (group) {
+      releaseMapDraws(group);
       scene.remove(group);
       delete eventGroups[eventCode];
     }
   } else {
     for (const code of Object.keys(eventGroups)) {
+      releaseMapDraws(eventGroups[code]);
       scene.remove(eventGroups[code]);
       delete eventGroups[code];
     }
@@ -4416,7 +4681,7 @@ function desiredOverlays() {
 
 async function applyOverlays() {
   if (MAP === 'Collapse' && phasePlan) return switchCollapsePhase();
-  if (MAP === 'Skyline') return;
+  if (IS_SKYLINE) return;
   const want = desiredOverlays();
   if (want === null) return;
   const set = new Set(want);
@@ -4492,6 +4757,8 @@ function markerOf(area) {
   return '';
 }
 let terrainData = null;
+// 小地图、全屏和导出共用离屏图源，避免局部画布下方露出另一张整图。
+const minimapImage = new Image();
 let minimapCfg = null;
 let minimapRange = 150;
 let minimapDpr = 1;
@@ -4540,7 +4807,7 @@ let mmLaserPoints = [];
 let mmLaserRaf = 0;
 let mmLaserStrokeId = 0;
 // 全屏战术地图图层：三维标记默认开，其余默认关
-const mmLayerState = { deploy: false, bigEvent: false, markers: true };
+const mmLayerState = { opening: false, deploy: false, bigEvent: false, markers: true };
 const areaGroups = {};
 const labelNodes = [];
 const mechanismLabels = [];
@@ -5967,12 +6234,30 @@ function addVol3dPrism(points, bottomY, topY, color, options = {}) {
     group.add(mesh);
   }
 
-  // 顶点统一一个颜色和大小。
+  // 顶点直径为边线直径的 1.5 倍，近处封顶，远处淡出，避免最小光栅点遮住边线。
   const ptsGeo = new THREE.BufferGeometry().setFromPoints(topRing.concat(bottomRing));
-  const pts = new THREE.Points(ptsGeo, new THREE.PointsMaterial({
-    color: pointColor, size: 2.4, sizeAttenuation: false, transparent: true, opacity: 1,
+  const pointMaterial = new THREE.PointsMaterial({
+    color: pointColor, size: 2.4, sizeAttenuation: true, transparent: true,
     depthTest: false, depthWrite: false,
-  }));
+  });
+  pointMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.vertexDiameter = { value: radius * 3 };
+    // Three.js 衰减后的 gl_PointSize / size 为半个视口高度除以顶点深度。
+    // 按 CSS 像素计算淡出，不随渲染倍率改变阈值。
+    shader.vertexShader = 'uniform float vertexDiameter; varying float vPointFade;\n' +
+      shader.vertexShader.replace('#include <logdepthbuf_vertex>', `
+        float projectedPx = vertexDiameter * projectionMatrix[1][1] * gl_PointSize / size;
+        gl_PointSize = size * clamp(projectedPx / 2.4, 0.0, 1.0);
+        vPointFade = smoothstep(0.6, 1.8, projectedPx);
+        #include <logdepthbuf_vertex>
+      `);
+    shader.fragmentShader = 'varying float vPointFade;\n' +
+      shader.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        diffuseColor.a *= vPointFade;
+      `);
+  };
+  const pts = new THREE.Points(ptsGeo, pointMaterial);
   pts.renderOrder = 33;
   pts.frustumCulled = false;
   group.add(pts);
@@ -6344,7 +6629,7 @@ function clearSpawnOverlays() {
   deployLabelNodes = [];
 }
 
-function clearPredictionOverlay() {
+function clearPredictionOverlay(keepEnemies = false) {
   if (predGroup) {
     scene.remove(predGroup);
     disposeObject3D(predGroup);
@@ -6354,7 +6639,7 @@ function clearPredictionOverlay() {
   predLabels.length = 0;
   for (const { div } of predTeamLabels) div.remove();
   predTeamLabels.length = 0;
-  predEnemies = [];
+  if (!keepEnemies) predEnemies = [];
   predMarkMode = false;
 }
 
@@ -6514,56 +6799,44 @@ function updateMinimap() {
   const ctx = minimapCtx;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const ox = controls.target.x, oz = controls.target.z;
-  const range = minimapRange;
-  const scale = (w / 2) / range;
   const anyStage = stageFilter === 'all';
-  ctx.clearRect(0, 0, w, h);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  const bgImg = document.getElementById('minimapImg');
-  let toX, toY, worldAt;
-  if (bgImg && bgImg.naturalWidth && minimapCfg) {
-    // 2026-10-31（第二轮）：minimap_bw.jpg 是游戏 ClipMap 的原始拼接（图像轴=世界轴，
-    // 本身不含旋转）。MapInfoConfig 的 MiniMapSceneRotation/RotationType 只是游戏 UI 的
-    // 显示朝向，不是世界方向；为让 15 张图方向一致、并与 3D 世界/俯视/导出同向，
-    // 默认一律按世界轴向显示（rad=0）；需要对照游戏内每图朝向时用 ?mmrot=game。
-    // 底图与据点层始终共用同一套“图内坐标 -> 画布坐标”映射（含 rad），不会再错位。
-    const iw = bgImg.naturalWidth, ih = bgImg.naturalHeight;
-    const cx = minimapCfg.centerX, cz = minimapCfg.centerZ, ext = minimapCfg.halfExtent;
-    const rad = minimapDisplayRotationDeg() * Math.PI / 180;
-    const cos = Math.cos(rad), sin = Math.sin(rad);
-    const ix = (x) => (x - cx) / ext * (iw - 1) / 2 + (iw - 1) / 2;
-    const iy = (z) => (z - cz) / ext * (ih - 1) / 2 + (ih - 1) / 2;
-    const cix = ix(ox), ciy = iy(oz);
-    const ppu = Math.min(iw, ih) / (ext * 2);
-    const rp = range * ppu;
-    const k = (w / 2) / rp;
+  const cfg = minimapCfg;
+  const iw = minimapImage.naturalWidth, ih = minimapImage.naturalHeight;
+  const hasMap = iw > 0 && ih > 0 && cfg?.halfExtent > 0;
+  const rad = hasMap ? minimapDisplayRotationDeg() * Math.PI / 180 : 0;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  // 限制取景窗，不限制三维镜头。旋转时按窗口四角的外接正方形留足边距。
+  const cover = Math.abs(cos) + Math.abs(sin);
+  const ext = hasMap ? cfg.halfExtent : Infinity;
+  const range = Math.min(minimapRange, ext / cover);
+  const scale = w / (2 * range);
+  const radius = Math.min(ext, range * cover);
+  const travel = ext - radius;
+  const cx = hasMap ? THREE.MathUtils.clamp(ox, cfg.centerX - travel, cfg.centerX + travel) : ox;
+  const cz = hasMap ? THREE.MathUtils.clamp(oz, cfg.centerZ - travel, cfg.centerZ + travel) : oz;
+  ctx.fillStyle = '#060b12';
+  ctx.fillRect(0, 0, w, h);
+  if (hasMap) {
+    const sw = iw * (radius / ext), sh = ih * (radius / ext);
+    const sx = THREE.MathUtils.clamp((cx - cfg.centerX + travel) * iw / (2 * ext), 0, iw - sw);
+    const sy = THREE.MathUtils.clamp((cz - cfg.centerZ + travel) * ih / (2 * ext), 0, ih - sh);
+    const half = radius * scale;
     ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.translate(w / 2, h / 2);
     ctx.rotate(rad);
     ctx.filter = 'brightness(1.45) contrast(1.16)';
-    ctx.drawImage(bgImg, cix - rp, ciy - rp, rp * 2, rp * 2, -w / 2, -h / 2, w, h);
+    ctx.drawImage(minimapImage, sx, sy, sw, sh, -half, -half, 2 * half, 2 * half);
     ctx.restore();
-    ctx.filter = 'none';
-    toX = (x, z) => w / 2 + ((ix(x) - cix) * cos - (iy(z) - ciy) * sin) * k;
-    toY = (x, z) => h / 2 + ((ix(x) - cix) * sin + (iy(z) - ciy) * cos) * k;
-    worldAt = (sx, sy) => {
-      const dx = (sx - w / 2) * cos + (sy - h / 2) * sin;
-      const dy = -(sx - w / 2) * sin + (sy - h / 2) * cos;
-      const ixv = cix + dx / k;
-      const iyv = ciy + dy / k;
-      return {
-        x: cx + ((ixv - (iw - 1) / 2) / ((iw - 1) / 2)) * ext,
-        z: cz + ((iyv - (ih - 1) / 2) / ((ih - 1) / 2)) * ext,
-      };
-    };
-  } else {
-    ctx.fillStyle = 'rgba(10, 14, 20, 0.82)';
-    ctx.fillRect(0, 0, w, h);
-    toX = (x, z) => (x - ox) * scale + w / 2;
-    toY = (x, z) => (z - oz) * scale + h / 2;
-    worldAt = (sx, sy) => ({ x: ox + (sx - w / 2) / scale, z: oz + (sy - h / 2) / scale });
   }
+  // 底图、标注与支援选点都使用受限后的中心和比例。
+  const toX = (x, z) => w / 2 + ((x - cx) * cos - (z - cz) * sin) * scale;
+  const toY = (x, z) => h / 2 + ((x - cx) * sin + (z - cz) * cos) * scale;
+  const worldAt = (sx, sy) => ({
+    x: cx + ((sx - w / 2) * cos + (sy - h / 2) * sin) / scale,
+    z: cz + (-(sx - w / 2) * sin + (sy - h / 2) * cos) / scale,
+  });
   minimapView = {
     w, h, toX, toY, worldAt,
     atEvent(event) {
@@ -6690,6 +6963,7 @@ function updateMinimap() {
     ctx.fillStyle = '#ffffff';
     ctx.fillText(key, x, y - 9);
   }
+  beacons.draw(ctx, toX, toY, BEACON_SIZE.mini);
   if (textLabelLayerVisible && textLabelPoints.length) {
     for (const label of textLabelPoints) {
       const x = toX(label.p.x, label.p.z);
@@ -6748,7 +7022,9 @@ function updateMinimap() {
   }
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(w / 2, h / 2, 3, 0, Math.PI * 2);
+  // 视口到边后白点继续跟随三维视角，越过地图范围时停在最近的边缘。
+  ctx.arc(THREE.MathUtils.clamp(toX(ox, oz), 5, w - 5),
+    THREE.MathUtils.clamp(toY(ox, oz), 5, h - 5), 3, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -6787,7 +7063,7 @@ function mmFullMinZoom() {
 }
 
 function syncMmLayerButtons() {
-  const map = [['deploy', 'mmLayerDeploy'], ['bigEvent', 'mmLayerBigEvent'], ['markers', 'mmLayer3D']];
+  const map = [['opening', 'mmLayerOpening'], ['deploy', 'mmLayerDeploy'], ['bigEvent', 'mmLayerBigEvent'], ['markers', 'mmLayer3D']];
   for (const [key, id] of map) {
     const button = document.getElementById(id);
     if (button) button.classList.toggle('on', !!mmLayerState[key]);
@@ -6796,9 +7072,14 @@ function syncMmLayerButtons() {
 
 function setMmLayer(key, enabled) {
   if (!(key in mmLayerState)) return;
+  if (key === 'markers' && !enabled && beacons.active) setMarking(false);
   mmLayerState[key] = !!enabled;
   syncMmLayerButtons();
   drawMinimapFull();
+}
+
+function mmNavigationHint() {
+  return mmFullZoom < 1 ? '预览居中 · 放大后可平移' : '拖动平移 · 滚轮缩放';
 }
 
 function updateMinimapFullChrome() {
@@ -6806,6 +7087,7 @@ function updateMinimapFullChrome() {
   if (scale) {
     const minZoom = mmFullMinZoom();
     if (mmFullZoom <= minZoom + 0.001) scale.textContent = '全图';
+    else if (mmFullZoom < 1) scale.textContent = '预览';
     else if (mmFullZoom <= 1.001) scale.textContent = '铺满';
     else scale.textContent = `${mmFullZoom.toFixed(1)}×`;
   }
@@ -6819,9 +7101,11 @@ function updateMinimapFullChrome() {
   if (hint) {
     if (mmFullSupportMode) {
       const pv = fieldSupport?.preview?.();
-      hint.textContent = `支援选点：点击地图放置「${pv?.skillName || '阵地支援'}」落点 · 拖拽平移 · 滚轮缩放 · Esc 关闭`;
+      hint.textContent = `支援选点：点击地图放置「${pv?.skillName || '阵地支援'}」落点 · ${mmNavigationHint()} · Esc 关闭`;
+    } else if (beacons.active) {
+      hint.textContent = beacons.name() + ' · 点击放置到最上层可见表面 · ' + mmNavigationHint() + ' · Esc 关闭地图';
     } else {
-      hint.textContent = '拖拽任意位置平移地图 · 滚轮缩放 · M 键开关 · Esc 关闭';
+      hint.textContent = mmNavigationHint() + ' · M 键开关 · Esc 关闭';
     }
   }
 }
@@ -6954,8 +7238,22 @@ function drawFullDeploymentPoints(ctx, toX, toY, u) {
     return;
   }
   const ATK = '#2ecc71', DEF = '#e74c3c';
-  for (const ob of spawnData?.objectives || []) {
-    if (!spawnStageVisible(ob.label, objectiveStage(ob.label))) continue;
+  if (mmLayerState.opening) {
+    for (const {points, color} of openingGroups) {
+      const css = '#' + color.toString(16).padStart(6,'0');
+      for (const p of points) dot(p, css, 1.6*u);
+    }
+  }
+  if (!mmLayerState.deploy) return;
+  for (const {points, sources, color} of infantry?.extras || []) {
+    const css = '#' + color.toString(16).padStart(6,'0');
+    for (const p of points) {
+      link(sources[0], p, css);
+      dot(p, css, 2.4*u);
+    }
+  }
+  for (const ob of infantry?.objectives || spawnData?.objectives || []) {
+    if (!infantry && !spawnStageVisible(ob.label, objectiveStage(ob.label))) continue;
     const groups = [
       ['Camp0InnerSpawnAreas', ATK, true, 'attack'],
       ['Camp0OuterSpawnAreas', ATK, false, 'attack'],
@@ -6973,11 +7271,16 @@ function drawFullDeploymentPoints(ctx, toX, toY, u) {
   for (const hub of deployData?.hubs || []) {
     if (!spawnStageVisible(null, hub.stage) || !campVisible(hub.camp)) continue;
     const color = hub.camp === 'attack' ? ATK : DEF;
-    for (const p of hub.spawnAreas || []) {
+    const pts = infantry ? infantry.hubPoints.get(hub.name) : hub.spawnAreas;
+    for (const p of pts || []) {
       if (hub.pos) link(hub.pos, p, color);
       dot(p, color, 2.2 * u);
     }
     if (!hub.pos) continue;
+    if (infantry && !pts?.length) {
+      if (!hub.vehicleSpawners?.length && !hub.disableFootSoldier) continue;
+      if (!infantry.showBases && !vehicleSpawnVisible && !vehicleIconVisible && !vehicleHighlightId) continue;
+    }
     const x = toX(hub.pos[0], hub.pos[2]), y = toY(hub.pos[0], hub.pos[2]);
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     const r = 5 * u;
@@ -7029,7 +7332,7 @@ function drawFullMinimapFeatures(ctx, layer, u) {
       }
     }
   }
-  if (mmLayerState.deploy) drawFullDeploymentPoints(ctx, toX, toY, u);
+  if (mmLayerState.deploy || mmLayerState.opening) drawFullDeploymentPoints(ctx, toX, toY, u);
   if (mmLayerState.bigEvent) {
     drawBigEventOnCanvas(ctx, toX, toY, u, { label: '大事件判定区', fontSize: 12 * u, force: true });
   }
@@ -7064,6 +7367,7 @@ function drawFullMinimapFeatures(ctx, layer, u) {
     ctx.strokeText(key, x, y - 11 * u);
     ctx.fillStyle = '#ffffff'; ctx.fillText(key, x, y - 11 * u);
   }
+  beacons.draw(ctx, toX, toY, BEACON_SIZE.full * u);
   if (textLabelLayerVisible && textLabelPoints.length) {
     for (const label of textLabelPoints) {
       const x = toX(label.p.x, label.p.z), y = toY(label.p.x, label.p.z);
@@ -7411,37 +7715,30 @@ function drawMinimapFull() {
   mmFullZoom = zoom;
   const scale = baseScale * zoom;
   const halfW = W / (2 * scale), halfH = H / (2 * scale);
-  const maxPanX = Math.max(0, bounds.ext - halfW);
-  const maxPanZ = Math.max(0, bounds.ext - halfH);
+  // 缩小预览始终居中，同时清除放大时留下的偏移。
+  const canPan = zoom >= 1;
+  const maxPanX = canPan ? Math.max(0, bounds.ext - halfW) : 0;
+  const maxPanZ = canPan ? Math.max(0, bounds.ext - halfH) : 0;
   mmFullPanX = Math.max(-maxPanX, Math.min(maxPanX, mmFullPanX));
   mmFullPanZ = Math.max(-maxPanZ, Math.min(maxPanZ, mmFullPanZ));
   const centerX = bounds.cx + mmFullPanX, centerZ = bounds.cz + mmFullPanZ;
   const left = centerX - halfW, top = centerZ - halfH;
   const toX = (x) => (x - left) * scale;
   const toY = (x, z) => (z - top) * scale;
-  const mapW = bounds.ext * 2 * scale, mapH = bounds.ext * 2 * scale;
-  const mapX = (W - mapW) / 2, mapY = (H - mapH) / 2;
-  const mapRect = zoom >= 1 - 1e-6
-    ? { x: 0, y: 0, w: W, h: H }
-    : { x: mapX, y: mapY, w: mapW, h: mapH };
-  const bg = document.getElementById('minimapImg');
-  if (bg && bg.naturalWidth && bg.naturalHeight) {
-    const iw = bg.naturalWidth, ih = bg.naturalHeight;
+  // 底图裁剪、边界、标记和反向选点共用同一投影，只绘制地图与视口的交集。
+  const mapX = toX(bounds.cx - bounds.ext);
+  const mapY = toY(bounds.cx, bounds.cz - bounds.ext);
+  const size = 2 * bounds.ext * scale;
+  const x0 = Math.max(0, mapX), y0 = Math.max(0, mapY);
+  const mapRect = { x: x0, y: y0, w: Math.min(W, mapX + size) - x0, h: Math.min(H, mapY + size) - y0 };
+  const bg = minimapImage;
+  if (bg.naturalWidth && bg.naturalHeight) {
+    const kx = bg.naturalWidth / size, ky = bg.naturalHeight / size;
     ctx.save();
     ctx.filter = 'brightness(1.75) contrast(1.2)';
-    if (zoom >= 1 - 1e-6) {
-      const ix = (x) => (x - bounds.cx) / bounds.ext * (iw - 1) / 2 + (iw - 1) / 2;
-      const iy = (z) => (z - bounds.cz) / bounds.ext * (ih - 1) / 2 + (ih - 1) / 2;
-      const sx = ix(left), sy = iy(top);
-      const sw = ((halfW * 2) / (bounds.ext * 2)) * (iw - 1);
-      const sh = ((halfH * 2) / (bounds.ext * 2)) * (ih - 1);
-      ctx.drawImage(bg, sx, sy, sw, sh, 0, 0, W, H);
-    } else {
-      // 低于“铺满”倍率：整张方形地图完整显示，最大到“适配屏幕的最大方形”
-      ctx.drawImage(bg, 0, 0, iw, ih, mapX, mapY, mapW, mapH);
-    }
+    ctx.drawImage(bg, (x0 - mapX) * kx, (y0 - mapY) * ky, mapRect.w * kx, mapRect.h * ky,
+      x0, y0, mapRect.w, mapRect.h);
     ctx.restore();
-    ctx.filter = 'none';
   } else {
     ctx.fillStyle = '#0d1622';
     ctx.fillRect(0, 0, W, H);
@@ -7467,7 +7764,7 @@ function drawMinimapFull() {
   ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + barPx, by); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(bx, by - 4 * u); ctx.lineTo(bx, by + 4 * u);
   ctx.moveTo(bx + barPx, by - 4 * u); ctx.lineTo(bx + barPx, by + 4 * u); ctx.stroke();
-  mmFullView = { W, H, left, top, scale, halfW, halfH, mapRect, toX, toY };
+  mmFullView = { W, H, left, top, scale, halfW, halfH, mapRect, toX, toY, canPan };
   updateMinimapFullChrome();
   drawMinimapInk();
 }
@@ -7492,7 +7789,9 @@ function openMinimapFull(opts = {}) {
   const el = document.getElementById('mmFull');
   if (!el || el.hidden === false) return;
   el.hidden = false;
+  resetCameraInput();
   mmFullOpen = true;
+  if (beacons.active) mmLayerState.markers = true;
   mmFullZoom = 1;
   mmFullPanX = 0;
   mmFullPanZ = 0;
@@ -7636,15 +7935,19 @@ function updateLabels() {
     div.style.left = ((p.x * 0.5 + 0.5) * w) + 'px';
     div.style.top = ((-p.y * 0.5 + 0.5) * h) + 'px';
   }
-  for (const { div, pos, offsetX = 0, offsetY = 0 } of deployLabelNodes) {
-    if (!spawnGroup || !spawnGroup.visible || !deployLabelsVisible) { div.style.display = 'none'; continue; }
-    const p = labelProjection.copy(pos);
-    p.project(camera);
-    if (p.z > 1) { div.style.display = 'none'; continue; }
-    div.style.display = '';
-    div.style.left = ((p.x * 0.5 + 0.5) * w + offsetX) + 'px';
-    div.style.top = ((-p.y * 0.5 + 0.5) * h + offsetY) + 'px';
+  function projectDeploymentLabels(nodes, visible) {
+    for (const { div, pos, offsetX = 0, offsetY = 0 } of nodes) {
+      if (!visible) { div.style.display = 'none'; continue; }
+      const p = labelProjection.copy(pos);
+      p.project(camera);
+      if (p.z > 1) { div.style.display = 'none'; continue; }
+      div.style.display = '';
+      div.style.left = ((p.x * 0.5 + 0.5) * w + offsetX) + 'px';
+      div.style.top = ((-p.y * 0.5 + 0.5) * h + offsetY) + 'px';
+    }
   }
+  projectDeploymentLabels(deployLabelNodes, spawnGroup?.visible && deployLabelsVisible);
+  if (openingLayer) projectDeploymentLabels(openingLayer.labels, openingLayer.layer.visible && openingState.labels);
   for (const { div, pos } of weaponLabels) {
     if (!showWeaponLabels) { div.style.display = 'none'; continue; }
     const p = labelProjection.copy(pos);
@@ -7729,7 +8032,7 @@ function updateLabels() {
       if (anchorPoint) cull(item.div, anchorPoint.y);
     }
     for (const list of [markLabels, vehicleMarkLabels, textLabelNodes, rosterLabels,
-      deployLabelNodes, weaponLabels, balOriginLabels, predLabels, predTeamLabels, deviceLabels]) {
+      deployLabelNodes, openingLayer?.labels || [], weaponLabels, balOriginLabels, predLabels, predTeamLabels, deviceLabels]) {
       for (const item of list) if (item.pos) cull(item.div, item.pos.y);
     }
   }
@@ -7762,6 +8065,7 @@ const views = {
   front: () => { controls.target.copy(centre); camera.position.set(centre.x, centre.y + radius * 0.45, centre.z + radius * 1.8); },
 };
 function applyView(name) {
+  clearOrbitInertia();
   (views[name] || views.top)();
   viewRoll = name === 'top' ? mapRollFor(MAP) : 0;
   controls.update();
@@ -7982,7 +8286,9 @@ function rebuildVehiclePanel() {
   catalogEl.innerHTML = '';
   const ids = Object.keys(vehicleData.catalog || {});
   for (const id of ids) {
-    const card = document.createElement('div');
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.setAttribute('aria-label',vehicleName(id));
     card.className = 'vehCard';
     card.dataset.id = id;
     card.title = vehicleName(id);
@@ -8004,12 +8310,13 @@ function rebuildVehiclePanel() {
     card.appendChild(label);
     catalogEl.appendChild(card);
   }
+  updateVehicleMarkCards();
   updateVehiclePanel();
 }
 
 function vehicleConditionText(c) {
   const v = Number(c.value);
-  const num = Number.isFinite(v) ? Math.round(v * 10) / 10 : c.value;
+  const num = Number.isFinite(v) ? v : c.value;
   if (c.type === 'ELeftVoteLessthanX') return `剩余票数 < ${num}`;
   if (c.type === 'ELeftVoteLessthanXPercent') {
     const pct = Number.isFinite(v) && v <= 1 ? Math.round(v * 1000) / 10 : num;
@@ -8019,44 +8326,18 @@ function vehicleConditionText(c) {
   return String(c.type || '条件').replace(/([a-z])([A-Z])/g, '$1 $2');
 }
 
-function vehicleConditionLine(c) {
-  const sec = c.sector ? `S${c.sector} ` : '';
-  return `${sec}${vehicleConditionText(c)}`;
-}
-
 function updateVehiclePanel() {
   const info = document.getElementById('vehSectorInfo');
   const list = document.getElementById('vehList');
   const mapData = vehicleMapData();
   if (!mapData) return;
-  const stage = String(stageFilter) === 'all' ? null : Number(stageFilter);
-  const stageLabel = stage
-    ? (mapMeta?.stageLabels?.[String(stage)] || `阶段 ${stage}`)
-    : '全部阶段';
-  const inStage = (s) => {
-    if (!stage) return true;
-    if (IS_CONQUEST) return true;
-    const spawnerStage = vehicleSpawnerStage(s);
-    return spawnerStage == null || Number(spawnerStage) === stage;
-  };
-  const spawners = mapData.spawners.filter(inStage);
-  const uniqueSpawnerCount = new Set(spawners.map((s) => (s.id || s.name).toLowerCase())).size;
-  const stageSectors = mapData.sectors.filter((s) => {
-    if (!stage) return true;
-    const sectorStage = vehicleStageOfSector(s);
-    return sectorStage == null || Number(sectorStage) === stage;
+  const stage = IS_CONQUEST || stageFilter === 'all' ? null : Number(stageFilter);
+  const stageSectors = mapData.sectors.filter(s => {
+    if (stage == null) return true;
+    const st = vehicleStageOfSector(s);
+    return st == null || Number(st) === stage;
   });
-  const anchors = [...new Set(stageSectors.flatMap((s) => (s.anchors || []).map(prettyAnchorLabel)))];
-  const normal = [];
-  const conditional = [];
-  for (const s of spawners) {
-    if ((s.conditions || []).length) conditional.push(s);
-    else normal.push(s);
-  }
-  if (info) info.innerHTML = `<b>${stageLabel}</b>${anchors.length ? ` · 据点 ${anchors.join(' / ')}` : ''} · 载具部署点` +
-    `<br>刷新配置 ${uniqueSpawnerCount} 项 · 地图候选位置 ${spawners.length} 处` +
-    (conditional.length ? ` · 条件刷新 ${conditional.length} 处` : '');
-
+  const anchors = [...new Set(stageSectors.flatMap(s => (s.anchors || []).map(prettyAnchorLabel)))];
   const stageLabelOf = (st) => {
     if (st == null) return IS_CONQUEST ? '全场' : '全程/未分阶段';
     const fixed = mapMeta?.stageLabels?.[String(st)];
@@ -8076,73 +8357,64 @@ function updateVehiclePanel() {
   };
   const roleLabel = { attack: '攻方', defend: '守方', neutral: '通用/基地' };
 
-  // 阶段 -> 阵营 -> 载具 -> 点位
+  // 列表按触发阶段归类，地图仍沿用固定点所属扇区。两者在部分地图不同。
   const buckets = new Map();
-  for (const s of normal) {
-    const st = stageOf(s);
-    const stKey = st == null ? 'none' : String(st);
-    if (!buckets.has(stKey)) buckets.set(stKey, { stage: st, roles: new Map() });
-    const roles = buckets.get(stKey).roles;
-    const rk = roleOf(s);
-    if (!roles.has(rk)) roles.set(rk, new Map());
-    const vehMap = roles.get(rk);
-    const vk = s.vehicleId || 'any';
-    if (!vehMap.has(vk)) vehMap.set(vk, []);
-    vehMap.get(vk).push(s);
+  const included = new Set();
+  let conditionalCount = 0;
+  for (const s of mapData.spawners) {
+    const conditions = s.conditions || [];
+    const byStage = new Map();
+    if (!conditions.length) byStage.set(stageOf(s), []);
+    for (const condition of conditions) {
+      const st = IS_CONQUEST || condition.sector == null ? stageOf(s) : Number(condition.sector);
+      if (!byStage.has(st)) byStage.set(st, []);
+      byStage.get(st).push(vehicleConditionText(condition));
+    }
+    for (const [st, texts] of byStage) {
+      if (stage != null && st != null && Number(st) !== stage) continue;
+      if (!included.has(s) && texts.length) conditionalCount++;
+      included.add(s);
+      if (!buckets.has(st)) buckets.set(st, new Map());
+      const roles = buckets.get(st);
+      const role = roleOf(s);
+      if (!roles.has(role)) roles.set(role, new Map());
+      const rows = roles.get(role);
+      const vid = s.vehicleId || 'any';
+      const condition = [...new Set(texts)].join(' 或 ');
+      const key = vid + '|' + condition;
+      if (!rows.has(key)) rows.set(key, {vid, condition, count:0, camps:0});
+      const row = rows.get(key);
+      row.count++;
+      if (s.kind === 'camp') row.camps++;
+    }
   }
+  const uniqueCount = new Set([...included].map(s => (s.id || s.name).toLowerCase())).size;
+  const stageLabel = stage == null ? '全部阶段' : stageLabelOf(stage);
+  if (info) info.innerHTML = `<b>${stageLabel}</b>${anchors.length ? ' · 据点 ' + anchors.join(' / ') : ''} · 载具部署点` +
+    `<br>刷新配置 ${uniqueCount} 项 · 地图候选位置 ${included.size} 处` +
+    (conditionalCount ? ` · 条件刷新 ${conditionalCount} 处` : '');
 
   const html = [];
-  const stageKeys = [...buckets.keys()].sort((a, b) => {
-    if (a === 'none') return 1;
-    if (b === 'none') return -1;
-    return Number(a) - Number(b);
-  });
-  for (const stKey of stageKeys) {
-    const bucket = buckets.get(stKey);
-    html.push(`<div class="vehStage">${stageLabelOf(bucket.stage)}</div>`);
-    const roles = bucket.roles;
-    for (const rk of ['attack', 'defend', 'neutral']) {
-      const vehMap = roles.get(rk);
-      if (!vehMap || !vehMap.size) continue;
-      html.push(`<div class="vehForce vehForce-${rk}">${roleLabel[rk]}</div>`);
-      const vehs = [...vehMap.entries()].sort((a, b) => (b[1].length - a[1].length) || vehicleName(a[0]).localeCompare(vehicleName(b[0])));
-      for (const [vid, arr] of vehs) {
-        const camps = arr.filter((s) => s.kind === 'camp').length;
-        const fields = arr.length - camps;
+  const stages = [...buckets.keys()].sort((a,b) => (a ?? Infinity) - (b ?? Infinity));
+  for (const st of stages) {
+    const roles = buckets.get(st);
+    html.push(`<div class="vehStage" data-stage="${st ?? 'all'}">${stageLabelOf(st)}</div>`);
+    for (const role of ['attack', 'defend', 'neutral']) {
+      if (!roles.has(role)) continue;
+      html.push(`<div class="vehForce vehForce-${role}">${roleLabel[role]}</div>`);
+      const rows = [...roles.get(role).values()].sort((a,b) =>
+        Number(!!a.condition) - Number(!!b.condition) || b.count - a.count ||
+        vehicleName(a.vid).localeCompare(vehicleName(b.vid)));
+      for (const {vid, count, camps, condition} of rows) {
         const parts = [];
         if (camps) parts.push(`基地 ${camps}`);
-        if (fields) parts.push(`战场 ${fields}`);
+        if (count > camps) parts.push(`战场 ${count - camps}`);
         const title = vid === 'any' ? '任意载具' : vehicleName(vid);
-        html.push(`<div class="vehRow"><span class="vehRowName">${title}</span>` +
-          `<span class="vehRowCount">×${arr.length}${parts.length ? ` · ${parts.join(' / ')}` : ''}</span></div>`);
+        html.push(`<div class="vehRow${condition ? ' vehRowCond' : ''}"><span class="vehRowName">${title}</span>` +
+          `<span class="vehRowCount">×${count} · ${parts.join(' / ')}</span>` +
+          (condition ? `<span class="vehCondition">条件刷新 · ${condition.replaceAll('<','&lt;')}</span>` : '') +
+          '</div>');
       }
-    }
-  }
-
-  if (conditional.length) {
-    html.push(`<div class="vehStage vehStageCond">条件刷新（达到条件才出现）</div>`);
-    const groups = new Map();
-    for (const s of conditional) {
-      const conds = (s.conditions || [])
-        .filter((c) => !stage || c.sector == null || Number(c.sector) === stage)
-        .map((c) => `S${c.sector ? c.sector : '?'} ${vehicleConditionText(c)}`);
-      if (stage && !conds.length) continue;
-      const condText = conds.join(' 或 ') || '条件触发';
-      const rk = roleOf(s);
-      const key = `${rk}|${s.vehicleId || 'any'}|${condText}|${s.kind}`;
-      if (!groups.has(key)) groups.set(key, { role: rk, vid: s.vehicleId, cond: condText, kind: s.kind, n: 0 });
-      groups.get(key).n += 1;
-    }
-    const ordered = [...groups.values()].sort((a, b) =>
-      (['attack', 'defend', 'neutral'].indexOf(a.role) - ['attack', 'defend', 'neutral'].indexOf(b.role)) ||
-      (b.n - a.n));
-    for (const g of ordered) {
-      const parts = [`×${g.n}`];
-      if (g.kind === 'camp') parts.push('基地');
-      const title = g.vid ? vehicleName(g.vid) : '任意载具';
-      html.push(`<div class="vehRow vehRowCond"><span class="vehRowName">` +
-        `<span class="vehCondRole">${roleLabel[g.role]}</span>${title}</span>` +
-        `<span class="vehRowCount">${parts.join(' · ')} · <b>${g.cond}</b></span></div>`);
     }
   }
 
@@ -8315,10 +8587,9 @@ function insideHighFilter(pos) {
 }
 
 async function run() {
-  if (MAP === 'Derail' && !(await mapFileExists(versionedMapUrl(MAP_ROOT + 'manifest.json')))
-      && await mapFileExists('./map/derail/manifest.json')) MAP_ROOT = './map/derail/';
 
-  const manifest = await (await fetch(versionedMapUrl(MAP_ROOT + 'manifest.json'))).json();
+
+  const manifest = await readPackedJson(MAP_ROOT + 'manifest.json');
   mapManifest = manifest;
   mapMeta = manifest;
   // 外围过滤已烘焙进地图包；运行时不计算、不再二次过滤。
@@ -8327,10 +8598,9 @@ async function run() {
   window.__highFilterInfo = { map: MAP, bounds: null, baked: true };
   window.__lowFilterInfo = { map: MAP, bounds: null, baked: true };
   applyModeCopy();
-    const minimapImg = document.getElementById('minimapImg');
-    minimapImg.onerror = () => { document.getElementById('minimap').hidden = true; };
-    minimapImg.src = MAP_ROOT + 'minimap_bw.jpg' + '?v=' + Date.now();
-    minimapCtx = document.getElementById('minimapCanvas').getContext('2d');
+  minimapImage.onerror = () => { document.getElementById('minimap').hidden = true; };
+  minimapImage.src = MAP_ROOT + 'minimap_bw.jpg' + '?v=' + Date.now();
+  minimapCtx = document.getElementById('minimapCanvas').getContext('2d');
   document.getElementById('minimap').hidden = false;
   requestAnimationFrame(resizeMinimapCanvas);
   const t = manifest.terrain;
@@ -8344,7 +8614,7 @@ async function run() {
 
   groundVariants=await browserGround(MAP_ROOT,manifest.packedBrowser===true);
   const ground = await loadGroundTextures((manifest.ground || []).map((g) => MAP_ROOT + g));
-  const {createTerrain} = await import('./terrain_cdlod.js?v=202612263');
+  const {createTerrain} = await import('./terrain_cdlod.js?v=202612281');
   terrain = await createTerrain(THREE, terrainMaterial(t, ground), MAP_ROOT + 'terrain_1m.bin.gz',
     () => terrainMaskUniforms.uMaskOn.value > 0, MAP, t);
   const [zmin,zmax] = terrain.heightRange;
@@ -8386,7 +8656,7 @@ async function run() {
     number.addEventListener('change', () => setSeaLevel(number.value));
     updateSeaLevelForStage = () => {
       const stage = activePhase && activePhase.stage != null ? activePhase.stage : stageFilter;
-      const raised = MAP === 'Skyline' ? skyActive.has('WaveAfter') : String(stage) !== 'all' && Number(stage) >= 4;
+      const raised = IS_SKYLINE ? skyActive.has('WaveAfter') : String(stage) !== 'all' && Number(stage) >= 4;
       setSeaLevel(raised ? eventSea : baseSea);
     };
     setSeaLevel(baseSea);
@@ -8457,6 +8727,14 @@ async function run() {
     }
     radius = Number(manifest.viewRadius);
   }
+  if (IS_SKYLINE && manifest.viewCenter && Number(manifest.viewRadius) > 0) {
+    centre.set(manifest.viewCenter[0], 20, manifest.viewCenter[1]);
+    radius = Number(manifest.viewRadius);
+  } else if (IS_SKYLINE && manifest.sceneRange?.center) {
+    const {center, radius: scale, coefficient} = manifest.sceneRange;
+    centre.set(center[0], 20, center[1]);
+    radius = scale * coefficient;
+  }
   controls.target.copy(centre);
 
   grid = new THREE.GridHelper(Math.max(w, d) * 1.15, 16, 0x2c3b52, 0x1b2534);
@@ -8493,6 +8771,8 @@ async function run() {
   }
 
   document.getElementById('loading').remove();
+  document.getElementById('fpToggle').hidden = false;
+  syncCameraDisplay();
 
   window.__mapReady = {
     tiles: manifest.totals.tiles, gpu: gpuName, tier: gpuTier, profile,
@@ -8508,6 +8788,10 @@ async function run() {
   window.__camera = camera;
   window.__controls = controls;
   markButtons();
+  if (params.get('infantry') === 'opening' && infantry && infantryData) {
+    switchTab('vehicles');
+    focusOpening();
+  }
   // 加载完成后立刻出图一次，避免无头截图抓到只有地形的中间帧
   resize();
   controls.update();
@@ -8606,6 +8890,7 @@ async function applyModeState({ initial = false, previousMode = null } = {}) {
   clearVolumes3d();
   volumes3dData = null;
   volumes3dMap = null;
+  clearOpening();
   clearSpawnOverlays();
   clearPredictionOverlay();
   clearEscortOverlay();
@@ -8645,6 +8930,7 @@ async function applyModeState({ initial = false, previousMode = null } = {}) {
   } else {
     buildStageList(breakthrough);
   }
+  refreshOpening();
   refreshBigEvent({ reset: true });
   buildDevices();
   activateMarkContext();
@@ -8655,7 +8941,7 @@ async function applyModeState({ initial = false, previousMode = null } = {}) {
   if (vehicleOverlayGroup) vehicleOverlayGroup.visible = spawnVisible;
   updateSeaLevelForStage();
 
-  if (MAP === 'Skyline') {
+  if (IS_SKYLINE) {
     await skyUpdate();
     if (IS_TDM && !initial) applyView('top');
   } else if (IS_TDM) {
@@ -8751,12 +9037,10 @@ function layoutMarkFloat() {
   if (!stage || !mark) return;
   if (!stage.getClientRects().length) {   // 占领模式隐藏阶段栏
     mark.style.top = '12px';
-    mark.style.left = '50%';
     return;
   }
   const rect = stage.getBoundingClientRect();
   mark.style.top = Math.round(rect.bottom + 6) + 'px';
-  mark.style.left = '50%';
 }
 
 function buildStageList(areas) {
@@ -8901,6 +9185,15 @@ let spawnVisible = IS_TDM;
 let deployLabelNodes = [];
 
 async function loadCaptureData() {
+  infantry = null;
+  infantryControls.hidden = IS_TDM || IS_CONQUEST;
+  document.getElementById('predictionBlock').hidden = false;
+  if (!IS_TDM && !IS_CONQUEST && !infantryData) {
+    try {
+      const maps = await (await fetch('./data/infantry_deployment.json?v=20261228d')).json();
+      infantryData = maps[MAP] || null;
+    } catch { infantryData = null; }
+  }
   if (IS_TDM) {
     try {
       tdmData = await (await fetch(MAP_ROOT + 'tdm.json', { cache: 'no-store' })).json();
@@ -9155,7 +9448,8 @@ function predObjective() {
     };
   }
   const label = document.getElementById('predObj').value;
-  return (spawnData?.objectives || []).find((o) => o.label === label) || null;
+  return (infantry?.objectives || spawnData?.objectives || []).find((o) =>
+    (infantry ? o.name : o.label) === label) || null;
 }
 
 function objectiveDisplayName(ob) {
@@ -9185,6 +9479,7 @@ function predCandidates(ob) {
       }));
   }
   const camp = document.getElementById('predCamp').value === 'defend' ? 'Camp1' : 'Camp0';
+  if (infantry && !infantry.predict) return [];
   const inner = ob.spawns?.[camp + 'InnerSpawnAreas'] || [];
   const outer = ob.spawns?.[camp + 'OuterSpawnAreas'] || [];
   const seen = new Set();
@@ -9202,8 +9497,9 @@ function predCandidates(ob) {
 
 function predArea(ob) {
   if (IS_TDM) return { points: tdmData?.area?.points || null };
+  const src = (!IS_CONQUEST && captureAnchorLabel(ob.name)) || ob.label;
   return areasData.find((a) => a.kind === 'objective' &&
-    (a.srcLabel || simpleLabel(a.label)) === ob.label) || null;
+    (a.srcLabel || simpleLabel(a.label)) === src) || null;
 }
 
 function pointInPolygon(x, z, poly) {
@@ -9308,6 +9604,7 @@ function scoreSpawn(pos, ob) {
 function drawPrediction() {
   if (predGroup) {
     scene.remove(predGroup);
+    disposeObject3D(predGroup);
     predGroup = null;
   }
   for (const { div } of predLabels) div.remove();
@@ -9638,18 +9935,22 @@ function initPredictionPanel() {
   if (!sel || !spawnData) return;
   predMarkMode = false;
   syncInteractionControls();
+  if (infantry && !infantry.predict) {
+    clearPredictionOverlay(true);
+    updatePredInfo();
+    return;
+  }
   if (IS_TDM) {
     sel.innerHTML = '<option value="tdm">死斗区域中心</option>';
   } else {
     const current = sel.value;
-    const objectives = (spawnData.objectives || []).filter((o) => {
+    const objectives = infantry?.objectives || (spawnData.objectives || []).filter((o) => {
       const stage = objectiveStage(o.label);
       return spawnStageVisible(o.label, stage);
     });
-    const labels = [...new Set(objectives.map((o) => o.label))];
-    sel.innerHTML = objectives.map((o) =>
-      `<option value="${o.label}">${objectiveDisplayName(o)}</option>`).join('');
-    if (labels.includes(current)) sel.value = current;
+    const key = o => infantry ? o.name : o.label;
+    sel.replaceChildren(...objectives.map(o => new Option(objectiveDisplayName(o), key(o))));
+    if (objectives.some(o => key(o) === current)) sel.value = current;
     else if (current) {
       predEnemies = [];
       predMarkMode = false;
@@ -9864,6 +10165,156 @@ function captureAnchorLabel(actorName) {
   return null;
 }
 
+const infantryControls = document.getElementById('infantryControls');
+const infantryGroup = document.getElementById('infantryGroup');
+const partButtons = document.querySelectorAll('#infantryParts button');
+const infantryParts = new Set();
+let infantry = null;
+let infantryData = null;
+
+const openingPanel = document.getElementById('openingPanel');
+const openingState = {visible:false, labels:true, camp:'both'};
+let openingLayer = null, openingGroups = [];
+function setPressed(button, pressed) {
+  button.classList.toggle('on', pressed);
+  button.setAttribute('aria-pressed', String(pressed));
+}
+function clearOpening() {
+  if (openingLayer) {
+    scene.remove(openingLayer.layer);
+    disposeObject3D(openingLayer.layer);
+    for (const {div} of openingLayer.labels) div.remove();
+  }
+  openingLayer = null;
+  openingGroups = [];
+}
+function syncOpening() {
+  if (openingLayer) {
+    openingLayer.layer.visible = openingState.visible;
+  }
+  for (const button of openingPanel.querySelectorAll('[data-opening]')) {
+    setPressed(button, openingState[button.dataset.opening]);
+  }
+  for (const button of openingPanel.querySelectorAll('[data-side]')) {
+    setPressed(button, openingState.camp === button.dataset.side);
+  }
+  document.getElementById('focusOpening').disabled = !openingGroups.length;
+}
+function refreshOpening() {
+  clearOpening();
+  const enabled = !IS_TDM && !IS_CONQUEST && !!infantryData;
+  const available = enabled && (stageFilter === 'all' || stageFilter === 1);
+  openingPanel.hidden = !enabled;
+  document.getElementById('mmLayerOpening').hidden = !available;
+  if (!available) {
+    openingState.visible = false;
+    mmLayerState.opening = false;
+    syncMmLayerButtons();
+  }
+  if (!enabled) return;
+  const note = document.getElementById('openingSummary');
+  document.getElementById('openingActions').hidden = !available;
+  if (!available) {
+    note.textContent = '选择首阶段或全部阶段查看开场站位。';
+    return;
+  }
+  const attack = infantryData.attack || [];
+  const counts = {attack:attack.length, defend:infantryData.opening.length};
+  if (!counts[openingState.camp] && openingState.camp !== 'both') openingState.camp = 'both';
+  for (const button of openingPanel.querySelectorAll('[data-side]')) {
+    const side = button.dataset.side;
+    if (side === 'both') continue;
+    button.querySelector('span').textContent = counts[side] + ' 处';
+    button.disabled = !counts[side];
+  }
+  const lines = [];
+  if (openingState.camp !== 'defend' && attack.length) {
+    const total = attack.reduce((sum,r) => sum+r.count, 0);
+    if (total > attack.length) lines.push(`攻方 ${total} 个站位共用 ${attack.length} 处坐标，重合位置只画一次。`);
+  }
+  note.textContent = lines.join('\n');
+  openingGroups = openingView(infantryData, openingState.camp);
+  openingLayer = buildOpening({THREE, labelsEl:document.getElementById('labels')}, openingGroups);
+  scene.add(openingLayer.layer);
+  syncOpening();
+}
+openingPanel.addEventListener('click', event => {
+  const b = event.target.closest('button');
+  if (!b || !openingLayer) return;
+  const {opening, side} = b.dataset;
+  if (side) {
+    openingState.camp = side;
+    openingState.visible = true;
+    refreshOpening();
+    if (mmFullOpen) drawMinimapFull();
+  } else if (opening) {
+    openingState[opening] = !openingState[opening];
+    syncOpening();
+  }
+});
+
+function prepareInfantry(ctx) {
+  const enabled = !IS_TDM && !IS_CONQUEST;
+  infantryControls.hidden = !enabled;
+  document.getElementById('partHelp').hidden = !enabled;
+  document.getElementById('predictionBlock').hidden = false;
+  if (!enabled) return null;
+  const fields = Object.values(infantryData?.special || {});
+  const parts = infantryParts.size ? infantryParts : new Set(['inner','outer','base']);
+  for (const button of partButtons) {
+    const part = button.dataset.part;
+    if (part === 'alternate') button.hidden = !fields.some(v => Object.keys(v.alternate).length);
+    if (part === 'guaranteed') button.hidden = !fields.some(v => v.guaranteed.length);
+    setPressed(button, part === 'regular' ? !infantryParts.size : infantryParts.has(part));
+  }
+  document.getElementById('infantryFilters').hidden = !parts.has('alternate');
+  const view = infantryView(ctx, infantryData, parts, spawnCampFilter, Number(infantryGroup.value));
+  const names = {inner:'内圈', outer:'外圈', base:'基地', guaranteed:'保底', alternate:'备用'};
+  const lines = [Object.entries(view.counts).filter(([k]) => parts.has(k))
+    .map(([k,n]) => names[k]+' '+n).join(' · ')];
+  if (parts.has('guaranteed') && spawnCampFilter !== 'both') lines.push('保底位置未分阵营，选择「双方」查看。');
+  document.getElementById('infantrySummary').textContent = lines.join('\n');
+  document.getElementById('predictionBlock').hidden = !view.predict;
+  return view;
+}
+function refreshInfantry() {
+  if (!spawnVisible) document.getElementById('tSpawns').click();
+  buildSpawnOverlay();
+  if (mmFullOpen) drawMinimapFull();
+}
+for (const button of partButtons) button.onclick = () => {
+  const part = button.dataset.part;
+  if (part === 'regular') infantryParts.clear();
+  else if (infantryParts.has(part)) infantryParts.delete(part);
+  else infantryParts.add(part);
+  if (part === 'guaranteed' && infantryParts.has(part)) {
+    spawnCampFilter = 'both';
+    for (const b of document.querySelectorAll('#spawnCampFilter button')) b.classList.toggle('on', b.dataset.camp === 'both');
+  }
+  refreshInfantry();
+};
+infantryGroup.onchange = refreshInfantry;
+
+function focusOpening() {
+  const pts = openingGroups.flatMap(g => g.points);
+  if (!pts.length) return;
+  openingState.visible = true;
+  syncOpening();
+  if (viewMode === 'fp') toggleViewMode();
+  const damping = controls.enableDamping;
+  controls.enableDamping = false;
+  controls.update();
+  controls.enableDamping = damping;
+  const box = new THREE.Box3().setFromPoints(pts.map(p => new THREE.Vector3(...p)));
+  const span = box.getSize(new THREE.Vector3()).length();
+  box.getCenter(controls.target);
+  const distance = Math.max(82, (span + 36) / (1.6 * Math.tan(camera.fov * Math.PI/360) * Math.min(1,camera.aspect)));
+  camera.position.copy(controls.target).add(new THREE.Vector3(0, distance, 0.1));
+  viewRoll = mapRollFor(MAP);
+  controls.update();
+}
+document.getElementById('focusOpening').onclick = focusOpening;
+
 function deploymentContext() {
   return {
     THREE, scene, labelsEl: document.getElementById('labels'), heightAt, areasData,
@@ -9880,11 +10331,10 @@ function deploymentContext() {
 function buildSpawnOverlay() {
   if (!spawnData) return;
   if (IS_TDM) { buildSpawnOverlayLegacy(); return; }
-  if (spawnGroup) { scene.remove(spawnGroup); spawnGroup = null; }
-  if (vehicleOverlayGroup) { scene.remove(vehicleOverlayGroup); vehicleOverlayGroup = null; }
-  for (const { div } of deployLabelNodes) div.remove();
-  deployLabelNodes = [];
-  const result = buildDeployment(deploymentContext());
+  clearSpawnOverlays();
+  const ctx = deploymentContext();
+  infantry = prepareInfantry(ctx);
+  const result = buildDeployment({...ctx, infantry});
   spawnGroup = result.spawnGroup;
   vehicleOverlayGroup = result.vehicleGroup;
   deployLabelNodes = result.labels;
@@ -10087,8 +10537,10 @@ document.getElementById('tDeployLabels').addEventListener('click', () => {
 
 document.querySelectorAll('#spawnCampFilter button').forEach((b) => b.addEventListener('click', () => {
   spawnCampFilter = b.dataset.camp;
+  if (infantry && spawnCampFilter !== 'both') document.getElementById('predCamp').value = spawnCampFilter;
   document.querySelectorAll('#spawnCampFilter button').forEach((x) => x.classList.toggle('on', x === b));
   if (spawnGroup) buildSpawnOverlay();
+  if (mmFullOpen) drawMinimapFull();
 }));
 
 function simObjective() {
@@ -10187,9 +10639,16 @@ for (const el of document.querySelectorAll('#capList')) {
   });
 }
 
-document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => applyView(b.dataset.view)));
-document.getElementById('fpPanel').addEventListener('click', () => toggleViewMode());
-document.getElementById('noclipPanel').addEventListener('click', () => { fpNoclip = !fpNoclip; updateFpToggle(); });
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+  if (viewMode === 'fp') toggleViewMode();
+  applyView(b.dataset.view);
+}));
+document.getElementById('fpPanel').addEventListener('click', () => {
+  if (MAP && viewMode !== 'fp' && !document.getElementById('loading')) toggleViewMode();
+});
+document.getElementById('observePanel').addEventListener('click', () => {
+  if (viewMode !== 'observe') toggleViewMode();
+});
 const MM_SIZES = { small: 180, medium: 240, large: 300 };
 function applyMinimapSize(key, persist = true) {
   const size = MM_SIZES[key] || MM_SIZES.medium;
@@ -10235,9 +10694,14 @@ const mmFullCanvas = document.getElementById('mmFullCanvas');
 if (mmFullCanvas) {
   mmFullCanvas.addEventListener('click', (event) => {
     if (mmFullSuppressClick) { mmFullSuppressClick = false; return; }
+    if (beacons.active && !mmFullSupportMode && !fieldSupport?.isPlacing()) {
+      const world = mmFullCanvasWorldAt(event);
+      if (world) beacons.place(surfacePointAt(world.x, world.z));
+      return;
+    }
     if (!mmFullSupportMode && !fieldSupport?.isPlacing()) {
       const hint = document.getElementById('mmFullHint');
-      if (hint) hint.textContent = '拖拽任意位置平移地图 · 滚轮缩放 · 点击「阵地支援选点」后放置落点';
+      if (hint) hint.textContent = mmNavigationHint() + ' · 点击「阵地支援选点」后放置落点';
       return;
     }
     const world = mmFullCanvasWorldAt(event);
@@ -10267,12 +10731,15 @@ if (mmFullCanvas) {
       const dx = event.clientX - mmFullDragX;
       const dy = event.clientY - mmFullDragY;
       if (Math.abs(dx) + Math.abs(dy) > 3) {
+        // 居中时仍区分拖动和点击，防止松手误放支援或信标。
         mmFullDragMoved = true;
-        mmFullPanX -= dx / mmFullView.scale;
-        mmFullPanZ -= dy / mmFullView.scale;
         mmFullDragX = event.clientX;
         mmFullDragY = event.clientY;
-        drawMinimapFull();
+        if (mmFullView.canPan) {
+          mmFullPanX -= dx / mmFullView.scale;
+          mmFullPanZ -= dy / mmFullView.scale;
+          drawMinimapFull();
+        }
       }
     }
     cursor.hidden = !mmFullSupportMode;
@@ -10283,7 +10750,7 @@ if (mmFullCanvas) {
     const hint = document.getElementById('mmFullHint');
     const pv = fieldSupport?.preview?.();
     if (world && hint) {
-      hint.textContent = `支援选点：X ${world.x.toFixed(0)} / Z ${world.z.toFixed(0)} · 拖拽平移 · 滚轮缩放 · 点击放置「${pv?.skillName || '阵地支援'}」`;
+      hint.textContent = `支援选点：X ${world.x.toFixed(0)} / Z ${world.z.toFixed(0)} · ${mmNavigationHint()} · 点击放置「${pv?.skillName || '阵地支援'}」`;
     }
   });
   mmFullCanvas.addEventListener('mouseleave', () => {
@@ -10310,6 +10777,9 @@ document.getElementById('mmFullReset')?.addEventListener('click', () => {
   mmFullPanZ = 0;
   setMinimapFullZoom(mmFullMinZoom());
 });
+document.getElementById('mmLayerOpening').addEventListener('click', () => {
+  setMmLayer('opening', !mmLayerState.opening);
+});
 document.getElementById('mmLayerDeploy')?.addEventListener('click', () => {
   setMmLayer('deploy', !mmLayerState.deploy);
 });
@@ -10324,13 +10794,14 @@ document.querySelectorAll('#mmInkBar [data-ink]').forEach((button) => {
   button.addEventListener('click', () => {
     const tool = button.dataset.ink;
     mmInkTool = mmInkTool === tool ? 'none' : tool;
+    if (mmInkTool !== 'none' && beacons.active) setMarking(false);
     if (mmInkTool !== 'none' && mmFullSupportMode) setMinimapFullSupportMode(false);
     mmInkUpdateUi();
     const hint = document.getElementById('mmFullHint');
     if (hint) {
       const label = button.title || tool;
       hint.textContent = mmInkTool === 'none'
-        ? '平面标记已关闭 · 拖拽平移 · 滚轮缩放 · Esc 关闭'
+        ? '平面标记已关闭 · ' + mmNavigationHint() + ' · Esc 关闭'
         : `平面标记：${label}${tool === 'laser' ? '（按住左键拖动）' : ''} · 仅在全屏地图上生效 · 点同一工具关闭`;
     }
     drawMinimapInk();
@@ -10360,7 +10831,7 @@ if (mmFullInk) {
   }, { passive: false });
 }
 mmInkUpdateUi();
-document.getElementById('minimapImg')?.addEventListener('load', () => {
+minimapImage.addEventListener('load', () => {
   if (mmFullOpen) drawMinimapFull();
 });
 document.getElementById('tGround').addEventListener('click', () => { if (terrain) terrain.visible = !terrain.visible; markButtons(); });
@@ -10372,11 +10843,13 @@ document.getElementById('tBuild').addEventListener('click', () => {
 document.getElementById('tTex').addEventListener('click', () => {
   textured = !textured;
   const group = activeBuildingGroup();
+  const updated = new Set();
   group.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of mats) {
-      if (!m) continue;
+      if (!m || updated.has(m)) continue;
+      updated.add(m);
       if (!('dfMap' in m.userData)) m.userData.dfMap = m.map || null;
       m.map = textured ? m.userData.dfMap : null;
       m.needsUpdate = true;
@@ -10391,6 +10864,7 @@ document.getElementById('tMini').addEventListener('click', () => {
 });
 document.getElementById('tDebug').addEventListener('click', () => {
   stopTextLabelPlacement();
+  if (beacons.active) setMarking(false);
   debugPick = !debugPick;
   document.getElementById('debugPick').hidden = true;
   markButtons();
@@ -10595,7 +11069,7 @@ function scenePickEpoch() {
 }
 
 renderer.domElement.addEventListener('click', (event) => {
-  if (event.button !== 0) return;
+  if (event.button !== 0 || sceneDragged) { lastSceneTap = null; return; }
   if (suppressMarkClick) { suppressMarkClick = false; return; }
   if (rosterJustDragged) { rosterJustDragged = false; return; }
   if (rosterJustPicked) { rosterJustPicked = false; return; }
@@ -10660,7 +11134,20 @@ renderer.domElement.addEventListener('click', (event) => {
     addVehicleMarkAt(event);
     return;
   }
-  if (marking) addMarkAt(event);
+  if (marking) { addMarkAt(event); return; }
+  if (viewMode !== 'observe' || !controls.enabled || beacons.active) return;
+  // 触屏浏览器未必派发 dblclick，按两次有效点击的时距判断。
+  const tap = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+  const prev = lastSceneTap;
+  lastSceneTap = tap;
+  if (!prev || tap.time - prev.time > 350 || Math.hypot(tap.x - prev.x, tap.y - prev.y) > 18) return;
+  lastSceneTap = null;
+  const point = pickScenePoint(event);
+  if (!point) return;
+  clearOrbitInertia();
+  camera.position.add(point.clone().sub(controls.target));
+  controls.target.copy(point);
+  controls.update();
 });
 
 /* 全阵容站位：拖拽已放置的标记 */
@@ -10673,7 +11160,9 @@ function rosterEventPoint(event) {
 
 renderer.domElement.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
-  markPointerStart = { x: event.clientX, y: event.clientY };
+  sceneDragged = !!markPointerStart;
+  markPointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  if (beacons.active) return;
   if (viewMode !== 'observe') return;
   if (balMarkMode || predMarkMode) return;
   if (textLabelPlaceMode) return;
@@ -10700,6 +11189,8 @@ renderer.domElement.addEventListener('pointerdown', (event) => {
 }, { capture: true });
 
 renderer.domElement.addEventListener('pointermove', (event) => {
+  const start = markPointerStart;
+  if (start && event.pointerId === start.id && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) sceneDragged = true;
   if (!rosterDragging) return;
   event.stopPropagation();
   const point = rosterEventPoint(event);
@@ -10709,11 +11200,13 @@ renderer.domElement.addEventListener('pointermove', (event) => {
   rebuildRoster();
 }, { capture: true });
 
+canvas.addEventListener('pointercancel', () => { markPointerStart = null; sceneDragged = true; });
+
 /* 指针抬起即加点：鼠标 / 触摸 / 触控笔都可用，观察和第一人称都支持 */
 renderer.domElement.addEventListener('pointerup', (event) => {
   const start = markPointerStart;
   markPointerStart = null;
-  if (!start || event.button !== 0) return;
+  if (!start || event.pointerId !== start.id || sceneDragged || event.button !== 0) return;
   if (rosterSelected || rosterDragging || rosterJustPicked || debugPick || predMarkMode || balMarkMode || fieldSupport?.isPlacing()) return;
   if (!marking) return;
   const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
@@ -10753,7 +11246,7 @@ async function onStageButtonClick(event) {
   syncMarks();
   const phaseId = button.dataset.phase;
   const stage = button.dataset.stage;
-  if (MAP === 'Skyline' && stage && !(await skyUpdate(stage))) return;
+  if (IS_SKYLINE && stage && !(await skyUpdate(stage))) return;
   if (phaseId && phasePlan) {
     const phase = phasePlan.phases.find((p) => p.id === phaseId) || null;
     if (!phase) return;
@@ -10780,6 +11273,7 @@ async function onStageButtonClick(event) {
   loadEscortOverlay(activePhase);
   if (vehicleData && spawnData) updateVehiclePanel();
   // 阶段切换后必须重建部署点，否则仍显示上一阶段的 Hub/部署方块。
+  refreshOpening();
   if (spawnData && deployData) buildSpawnOverlay();
   activateMarkContext();
   layoutMarkFloat();
@@ -10814,9 +11308,8 @@ for (const button of document.querySelectorAll('#vehicleCampFilter [data-vehcamp
 }
 for (const button of document.querySelectorAll('#vehTeamFilter [data-vteam]')) {
   const team = button.dataset.vteam;
-  button.classList.add('vehTeamBtn', 'squadLetterBtn');
+  button.classList.add('vehTeamBtn');
   button.style.color = vehicleTeamCss(team);
-  button.style.borderColor = vehicleTeamCss(team);
   button.addEventListener('click', () => startVehicleTeam(team));
 }
 document.getElementById('vehCatalog').addEventListener('click', (event) => {
@@ -10936,23 +11429,31 @@ function vehicleTeamCss(team) {
   return '#' + vehicleTeamColor(team).toString(16).padStart(6, '0');
 }
 
+function updateVehicleMarkCount() {
+  document.getElementById('vehicleMarkCount').textContent = '路径 ' + vehicleMarkPoints.length + ' 点';
+  document.getElementById('vehMarkClearTeam').disabled = !vehicleMarkPoints.some(m => m.team === vehicleMarkTeam);
+  document.getElementById('vehMarkClearAll').disabled = !vehicleMarkPoints.length;
+}
+
 function updateVehicleMarkCards() {
+  updateVehicleMarkCount();
   for (const c of document.querySelectorAll('#vehCatalog .vehCard')) {
-    c.classList.toggle('on', c.dataset.id === vehicleMarkType);
+    c.setAttribute('aria-pressed', c.classList.toggle('on', c.dataset.id === vehicleMarkType));
   }
   for (const b of document.querySelectorAll('#vehTeamFilter [data-vteam]')) {
-    b.classList.toggle('on', b.dataset.vteam === vehicleMarkTeam);
+    b.setAttribute('aria-pressed', b.classList.toggle('on', b.dataset.vteam === vehicleMarkTeam));
   }
   const hint = document.getElementById('vehMarkHint');
   if (hint) {
     if (!vehicleMarkType) {
-      hint.textContent = '选载具和队伍后点地图加点。';
+      hint.textContent = vehicleMarkTeam ? vehicleMarkTeam + '队已选，请选择载具。' : '选择队伍和载具，点击地图绘制路径。';
     } else if (!vehicleMarkTeam) {
-      hint.textContent = `已选 ${vehicleName(vehicleMarkType)}，再选队伍。`;
+      hint.textContent = `已选 ${vehicleName(vehicleMarkType)}，请选择队伍。`;
     } else {
-      hint.textContent = `已选 ${vehicleName(vehicleMarkType)} · ${vehicleMarkTeam}队，点地图加点。`;
+      hint.textContent = `已选 ${vehicleMarkTeam}队 · ${vehicleName(vehicleMarkType)}，点击地图添加路径点。`;
     }
   }
+  updateSquadButtons();
   updateMarkFloat();
   syncInteractionControls();
 }
@@ -11024,7 +11525,31 @@ function addVehicleMarkAt(event) {
   updatePlanStatus();
 }
 
+// 三维载具与信标共用同一个队色、竖杆和精灵材质。
+function addTeamIcon(group, p, texture, color) {
+  const stem = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([p, new THREE.Vector3(p.x, p.y + 8, p.z)]),
+    new THREE.LineBasicMaterial({color, depthTest:false, transparent:true, opacity:0.6}));
+  group.add(stem);
+  if (!texture) {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(3.2,10,8),
+      new THREE.MeshBasicMaterial({color, depthTest:false}));
+    dot.position.set(p.x,p.y+12,p.z);
+    group.add(dot);
+    return dot;
+  }
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map:texture, depthTest:false, transparent:true, color,
+  }));
+  sprite.position.set(p.x,p.y+14,p.z);
+  sprite.scale.set(24,24,1);
+  sprite.renderOrder = 20;
+  group.add(sprite);
+  return sprite;
+}
+
 function rebuildVehicleMarks() {
+  updateVehicleMarkCount();
   if (!vehicleMarkGroup) {
     vehicleMarkGroup = new THREE.Group();
     vehicleMarkGroup.name = 'vehicleMarks';
@@ -11042,26 +11567,7 @@ function rebuildVehicleMarks() {
     const color = vehicleTeamColor(team);
     const entries = vehicleMarkPoints.filter((m) => m.team === team);
     entries.forEach(({ p, id }, index) => {
-      const stem = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(p.x, p.y + 8, p.z)]),
-        new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.6 }));
-      vehicleMarkGroup.add(stem);
-      const texture = vehicleSpriteCache.get(id);
-      if (texture) {
-        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: texture, depthTest: false, transparent: true, color,
-        }));
-        sprite.position.set(p.x, p.y + 14, p.z);
-        sprite.scale.set(24, 24, 1);
-        sprite.renderOrder = 20;
-        vehicleMarkGroup.add(sprite);
-      } else {
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(3.2, 10, 8),
-          new THREE.MeshBasicMaterial({ color, depthTest: false }));
-        dot.position.set(p.x, p.y + 12, p.z);
-        vehicleMarkGroup.add(dot);
-      }
+      addTeamIcon(vehicleMarkGroup,p,vehicleSpriteCache.get(id),color);
       if (index > 0) {
         const prev = entries[index - 1].p;
         addMarkArrow(
@@ -11090,7 +11596,10 @@ function updateMarkFloat() {
   if (!label || !button || !box) return;
   let text = '未选择标记';
   let active = false;
-  if (vehicleMarkType) {
+  if (beacons.active) {
+    active = true;
+    text = beacons.name();
+  } else if (vehicleMarkType) {
     active = true;
     text = `载具标记 · ${vehicleName(vehicleMarkType)}` + (vehicleMarkTeam ? ` · ${vehicleMarkTeam}队` : '');
   } else if (rosterSelected) {
@@ -11109,18 +11618,26 @@ function updateMarkFloat() {
 }
 
 function updateMarkToggle() {
+  if (!marking && beacons.active) {
+    beacons.select(null);
+    updateSquadButtons();
+  }
+  updateRosterHint();
+  if (mmFullOpen) updateMinimapFullChrome();
   const button = document.getElementById('markToggle');
   if (!button) return;
   button.classList.toggle('on', marking);
   updateMarkFloat();
 }
 
-function setMarking(on) {
+function setMarking(on, beaconTeam = null) {
+  if (beaconTeam) cancelOtherTextLabelModes();
+  if (on) beacons.select(beaconTeam);
   marking = !!on;
   if (marking) {
     stopTextLabelPlacement();
     stopVehicleMark();
-    if (!currentMark) currentMark = 'A';
+    if (!beaconTeam && !currentMark) currentMark = 'A';
     updateSquadButtons();
     predMarkMode = false;
     balMarkMode = null;
@@ -11162,21 +11679,27 @@ function rosterFromJSON(data) {
 }
 
 function updateRosterButtons() {
+  updateSquadButtons();
   for (const button of document.querySelectorAll('#rosterGrid button[data-roster]')) {
-    button.classList.toggle('on', button.dataset.roster === rosterSelected);
+    button.setAttribute('aria-pressed', button.classList.toggle('on', button.dataset.roster === rosterSelected));
     button.classList.toggle('placed', !!rosterPositions[button.dataset.roster]);
   }
   updateMarkFloat();
 }
 
+function infantryPathSelected() {
+  return currentMark && !rosterSelected && !beacons.active && !vehicleMarkTeam && !vehicleMarkType;
+}
+
 function updateSquadButtons() {
+  updateRosterHint();
   for (const button of document.querySelectorAll('#rosterGrid button[data-letter]')) {
-    button.classList.toggle('on', button.dataset.letter === currentMark);
+    button.setAttribute('aria-pressed', button.classList.toggle('on', !!infantryPathSelected() && button.dataset.letter === currentMark));
   }
   for (const span of document.querySelectorAll('#rosterGrid [data-line-count]')) {
     const letter = span.dataset.lineCount;
     const count = markPoints[letter] ? markPoints[letter].length : 0;
-    span.textContent = `${count} 点`;
+    span.textContent = count ? `${count}点` : '';
   }
 }
 
@@ -11184,8 +11707,16 @@ function updateRosterHint() {
   const hint = document.getElementById('rosterHint');
   if (!hint) return;
   const count = Object.keys(rosterPositions).length;
-  hint.textContent = `已放置 ${count}/20。` +
-    (rosterSelected ? `当前 ${rosterSelected}，点地图放置。` : '点 A1–E4 选站位，点队名切换队伍。');
+  const total = Object.values(markPoints).reduce((n, points) => n + points.length, 0);
+  document.getElementById('infantryCount').textContent = `路径 ${total} 点 · 站位 ${count}/20`;
+  document.getElementById('markClear').disabled = !infantryPathSelected() || !markPoints[currentMark]?.length;
+  document.getElementById('markClearAll').disabled = !total;
+  document.getElementById('rosterClearCurrent').disabled = !rosterPositions[rosterSelected];
+  document.getElementById('rosterClear').disabled = !count;
+  hint.textContent = rosterSelected ? `${rosterSelected} · 点击地图放置站位，拖动可调整位置。`
+    : marking && !beacons.active ? `${currentMark}队 · 点击地图添加路径点，再次点击队名退出。`
+    : infantryPathSelected() && !IS_TDM ? `${currentMark}队已选，点击「开启标记」绘制路径。`
+    : '选队名绘制路径，选编号放置站位。';
 }
 
 function rebuildRoster() {
@@ -11448,6 +11979,9 @@ function syncMarks() {
   const phase = planPhaseEntry(true);
   phase.marks = marksToJSON();
   phase.roster = rosterToJSON();
+  // 旧方案的其他装备不显示，保存时保留原记录。
+  const previous = Array.isArray(phase.squadMarks) ? phase.squadMarks : [];
+  phase.squadMarks = [...previous.filter(row => Array.isArray(row) && row[1] !== 'Beacon'), ...beacons.serialize()];
   phase.vehicleMarks = vehicleMarksToJSON();
   captureTextLabels();
   plan.updatedAt = new Date().toISOString();
@@ -11479,7 +12013,7 @@ function updatePlanStatus(text) {
   const vehicleCount = vehicleMarkPoints.length;
   const labelCount = textLabelPoints.length;
   const saved = String(plan.updatedAt || '').replace('T', ' ').slice(0, 19);
-  el.textContent = `方案「${plan.name}」\n地图 ${mapCount} · 阶段 ${phaseCount} · 当前阶段标点 ${markCount} · 载具标记 ${vehicleCount} · 站位 ${rosterCount}/20 · 文字标签 ${labelCount}\n最近保存：${saved}${planDirty ? '（有未保存改动）' : ''}`;
+  el.textContent = `方案「${plan.name}」\n地图 ${mapCount} · 阶段 ${phaseCount} · 当前阶段标点 ${markCount} · 载具标记 ${vehicleCount} · 重生信标 ${beacons.points.length} · 站位 ${rosterCount}/20 · 文字标签 ${labelCount}\n最近保存：${saved}${planDirty ? '（有未保存改动）' : ''}`;
 }
 
 /* 切换地图阶段：先把当前阶段的标点写回方案，再载入目标阶段 */
@@ -11490,6 +12024,7 @@ function activateMarkContext() {
   marksFromJSON(phase && phase.marks);
   vehicleMarksFromJSON(phase && phase.vehicleMarks);
   rosterFromJSON(phase && phase.roster);
+  beacons.restore(phase?.squadMarks);
   textLabelsFromJSON(loadTextLabelsForContext());
   rebuildMarks();
   updateRosterButtons();
@@ -11715,6 +12250,7 @@ function deletePlanNow() {
 }
 
 function markContextReset() {
+  beacons.restore([]);
   for (const key of Object.keys(markPoints)) markPoints[key] = [];
   for (const key of Object.keys(rosterPositions)) delete rosterPositions[key];
   rosterSelected = null;
@@ -11954,8 +12490,8 @@ function updateTextLabelKeepButton() {
   const note = document.getElementById('labelKeepNote');
   if (note) {
     note.textContent = textLabelKeepAcrossTabs
-      ? '已开启：离开本页后，文字标签仍显示在其他功能页上（刷新页面后恢复默认隐藏，进入本功能再自动显示）。'
-      : '默认只在「文字标签」页显示；开启后切到部署系统、阵地支援等页面仍保留。刷新页面后总会先隐藏，进入本功能再自动显示。';
+      ? '标签已在其他功能页显示，刷新后恢复为仅本页显示。'
+      : '标签仅在本页显示。开启后可跨页查看，刷新后恢复默认。';
   }
 }
 
@@ -11968,7 +12504,7 @@ function updateTextLabelHint() {
   } else if (count) {
     hint.textContent = `本阶段 ${count} 个标签；改文字会自动保存到方案。`;
   } else {
-    hint.textContent = '点「添加标签」后在地图上点选位置；添加后可在下方列表里改名字。';
+    hint.textContent = '点「添加标签」后在地图上选点，在下方列表改名。';
   }
 }
 
@@ -12040,7 +12576,7 @@ function renderTextLabelsPanel() {
     if (!textLabelPoints.length) {
       const empty = document.createElement('div');
       empty.className = 'labelEmpty';
-      empty.textContent = '本阶段还没有文字标签。点「添加标签」后在地图上点选位置。';
+      empty.textContent = '本阶段暂无标签';
       list.appendChild(empty);
     } else {
       textLabelPoints.forEach((label, index) => list.appendChild(makeTextLabelRow(label, index)));
@@ -12164,6 +12700,7 @@ function focusTextLabel(idOrLabel) {
   const label = typeof idOrLabel === 'string'
     ? textLabelPoints.find((item) => item.id === idOrLabel) : idOrLabel;
   if (!label) return false;
+  if (viewMode === 'fp') toggleViewMode();
   const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
   if (offset.lengthSq() < 1) offset.set(0, 220, 260);
   offset.setLength(Math.min(Math.max(offset.length(), 160), 700));
@@ -12190,7 +12727,10 @@ document.getElementById('labelKeep')?.addEventListener('click', () => {
 });
 /* 其它落点 / 标点模式启动时自动结束文字标签放置（捕获阶段，先于各按钮自身逻辑） */
 for (const id of ['fsPlace', 'fsMiniPoint', 'mmFullSupport']) {
-  document.getElementById(id)?.addEventListener('click', () => stopTextLabelPlacement(), true);
+  document.getElementById(id)?.addEventListener('click', () => {
+    if (beacons.active) setMarking(false);
+    stopTextLabelPlacement();
+  }, true);
 }
 
 /* 改名防抖兜底：关页 / 切到后台 / 隐藏时立刻落盘，避免最后 350ms 内的文字丢失 */
@@ -12298,6 +12838,16 @@ function deploymentCrop(toX, toY) {
       for (const p of point.points || []) include(point.camp, p);
     }
   } else {
+    // 裁剪仍保留双方和固定载具的范围，附加已展示的特殊步兵位置。
+    if (openingState.visible || mmLayerState.opening) {
+      for (const group of openingGroups) for (const p of group.points) extend(p[0],p[2]);
+    }
+    for (const group of infantry?.extras || []) {
+      for (const p of group.points) extend(p[0],p[2]);
+    }
+    for (const ob of infantry?.objectives || []) {
+      for (const pts of Object.values(ob.spawns)) for (const p of pts) extend(p[0],p[2]);
+    }
     for (const hub of deployData?.hubs || []) {
       if (!spawnStageVisible(null, hub.stage)) continue;
       include(hub.camp, hub.pos);
@@ -12321,6 +12871,7 @@ function deploymentCrop(toX, toY) {
   for (const points of Object.values(markPoints)) for (const p of points) extend(p.x, p.z);
   for (const {p} of [...vehicleMarkPoints, ...textLabelPoints]) extend(p.x, p.z);
   for (const p of Object.values(rosterPositions)) if (p) extend(p.x, p.z);
+  for (const {p} of beacons.points) extend(p.x, p.z);
   // 左右各留 6%，上方留 11%，下方留 8%，包含页眉页脚。
   const size = Math.ceil(Math.max((right-left)/.88, (bottom-top)/.81));
   if (!size) return null;
@@ -12331,7 +12882,9 @@ function deploymentCrop(toX, toY) {
 const localExportHandles = new Map();
 let exportServiceReady = false;
 async function exportTacticalMinimap() {
-  const img = document.getElementById('minimapImg');
+  try { await beacons.ready(); }
+  catch { updatePlanStatus('信标图标未加载，无法导出。请刷新页面后重试。'); return; }
+  const img = minimapImage;
   if (!img || !img.naturalWidth || !minimapCfg) {
     updatePlanStatus('小地图尚未加载，无法导出');
     return;
@@ -12509,6 +13062,7 @@ async function exportTacticalMinimap() {
     ctx.fillStyle = css;
     ctx.fillText(key, x, y - 6 * scale);
   }
+  beacons.draw(ctx, toX, toY, BEACON_SIZE.export * scale);
   // 文字标签属于方案内容：导出战术小地图时始终绘制当前阶段的标签
   for (const label of textLabelPoints) {
     const x = toX(label.p.x, label.p.z);
@@ -12598,6 +13152,7 @@ async function exportTacticalMinimap() {
 }
 
 function addMarkAt(event) {
+  if (beacons.active) { beacons.place(pickScenePoint(event)); return; }
   if (!currentMark) return;
   const viewport = document.getElementById('viewport').getBoundingClientRect();
   pickPointer.x = ((event.clientX - viewport.left) / viewport.width) * 2 - 1;
@@ -12735,7 +13290,7 @@ function droneFuelRanges(weapon) {
 function renderWeaponInfo(weapon, containerId) {
   const el = document.getElementById(containerId);
   if (!el) return;
-  if (!weapon) { el.textContent = '\u672a\u9009\u62e9\u6b66\u5668'; return; }
+  if (!weapon) { el.textContent = ''; return; }
   const lines = [];
   if (weapon.kind === 'drone') {
     lines.push(`\u521d\u901f ${weapon.initSpeed} m/s \u00b7 \u5236\u5bfc\u5de1\u822a ${weapon.cruiseSpeed || 33} m/s`);
@@ -13349,7 +13904,7 @@ document.getElementById('markClearAll').addEventListener('click', () => {
   const rosterGrid = document.getElementById('rosterGrid');
   for (const letter of ROSTER_LETTERS) {
     const row = document.createElement('div');
-    row.className = 'rosterRow';
+    row.className = 'rosterColumn';
     const letterButton = document.createElement('button');
     letterButton.className = 'squadLetterBtn';
     letterButton.dataset.letter = letter;
@@ -13370,7 +13925,7 @@ document.getElementById('markClearAll').addEventListener('click', () => {
     count.className = 'squadLineCount';
     count.dataset.lineCount = letter;
     count.textContent = '0 点';
-    row.appendChild(count);
+    letterButton.appendChild(count);
     rosterGrid.appendChild(row);
   }
   rosterGrid.addEventListener('click', (event) => {
@@ -13379,13 +13934,11 @@ document.getElementById('markClearAll').addEventListener('click', () => {
     const letterButton = event.target.closest?.('button[data-letter]');
     if (letterButton) {
       const letter = letterButton.dataset.letter;
-      const hadRoster = !!rosterSelected;
-      if (hadRoster) currentMark = letter;
-      else currentMark = currentMark === letter ? null : letter;
-      if (!currentMark) {
-        marking = false;
-        updateMarkToggle();
-      }
+      const switching = !!rosterSelected || beacons.active;
+      if (beacons.active) beacons.select(null);
+      currentMark = switching || currentMark !== letter ? letter : null;
+      if (!currentMark) marking = false;
+      updateMarkToggle();
       predMarkMode = false;
       balMarkMode = null;
       for (const id of Object.keys(BAL_BUTTONS)) document.getElementById(id)?.classList.remove('on');
@@ -13604,45 +14157,159 @@ window.addEventListener('pagehide', () => {
 
 
 
-function clampFpHeight() {
-  if (fpNoclip) return;   // 穿透地面：不夹回地形上方
-  if (!terrainData) return;
-  const ground = heightAt(camera.position.x, camera.position.z);
-  const minY = ground + 1.8;
-  if (camera.position.y < minY) camera.position.y = minY;
+// 每个触点只控制按下时的摇杆或按钮，可同时移动、转向、升降。
+const moveStick = new THREE.Vector2();
+const padPointers = new Map();
+let liftTap = 0;
+const liftUp = document.getElementById('cameraPlus');
+const liftDown = document.getElementById('cameraMinus');
+function bindCameraPad(el, axis) {
+  const knob = el.querySelector('span');
+  function move(e) {
+    if (!axis || padPointers.get(el) !== e.pointerId) return;
+    const r = el.getBoundingClientRect();
+    if (!r.width) return;
+    const radius = r.width * 0.34;
+    axis.set(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+    axis.clampLength(0, radius);
+    knob.style.transform = 'translate(' + axis.x + 'px,' + axis.y + 'px)';
+    // 中心 10% 留作死区，小幅推杆仍能缓慢微调。
+    axis.setLength(Math.max(0, (axis.length() / radius - 0.1) / 0.9));
+  }
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || padPointers.has(el)) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    padPointers.set(el, e.pointerId);
+    // 短按若在两帧内完成，下一帧仍响应一次。
+    if (!axis) liftTap = el === liftUp ? 1 : -1;
+    el.classList.add('held');
+    move(e);
+  });
+  el.addEventListener('pointermove', move);
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    el.addEventListener(name, e => {
+      if (padPointers.get(el) !== e.pointerId) return;
+      padPointers.delete(el);
+      if (!axis && e.type !== 'pointerup') liftTap = 0;
+      el.classList.remove('held');
+      if (axis) { axis.set(0, 0); knob.style.transform = ''; }
+    });
+  }
+  el.addEventListener('contextmenu', e => e.preventDefault());
 }
+bindCameraPad(document.getElementById('moveStick'), moveStick);
+bindCameraPad(liftUp);
+bindCameraPad(liftDown);
 
+function resetCameraInput() {
+  for (const k in keys) keys[k] = false;
+  fpPointer = null;
+  markPointerStart = lastSceneTap = null;
+  moveStick.set(0, 0);
+  for (const [el, id] of padPointers) {
+    el.classList.remove('held');
+    const knob = el.querySelector('span');
+    if (knob) knob.style.transform = '';
+    if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
+  }
+  padPointers.clear();
+  liftTap = 0;
+}
+// 触控面板只控制屏幕上的摇杆和按钮，拖动场景始终可用。
+const touchDevice = matchMedia('(any-pointer: coarse)');
+const padChoices = document.querySelectorAll('#touchMode [data-pad]');
+const showAim = document.getElementById('showAim');
+const cameraPad = document.getElementById('cameraPad');
+const cameraAim = document.getElementById('cameraAim');
+let padMode = loadStored('df_tactical_touch_mode', 'auto');
+if (!['auto', 'show', 'hide'].includes(padMode)) padMode = 'auto';
+showAim.checked = loadStored('df_tactical_show_aim') === '1';
+function syncCameraDisplay() {
+  const ready = MAP && !document.getElementById('loading');
+  const showPad = padMode === 'show' || (padMode === 'auto' && touchDevice.matches);
+  if ((!ready || !showPad) && padPointers.size) resetCameraInput();
+  cameraPad.hidden = !ready || !showPad;
+  cameraAim.hidden = !ready || !showAim.checked;
+  document.body.classList.toggle('show-camera-pad', !cameraPad.hidden);
+  for (const button of padChoices) {
+    button.setAttribute('aria-pressed', String(button.dataset.pad === padMode));
+  }
+}
+for (const button of padChoices) {
+  button.addEventListener('click', () => {
+    padMode = button.dataset.pad;
+    saveStored('df_tactical_touch_mode', padMode);
+    syncCameraDisplay();
+  });
+}
+showAim.addEventListener('change', () => {
+  saveStored('df_tactical_show_aim', showAim.checked ? '1' : '0');
+  syncCameraDisplay();
+});
+touchDevice.addEventListener('change', syncCameraDisplay);
+syncCameraDisplay();
+
+const viewMotion = document.getElementById('viewMotion');
+let shownDistance = -1;
+function updateOrbitDistance() {
+  const distance = Math.round(camera.position.distanceTo(controls.target));
+  if (distance === shownDistance) return;
+  shownDistance = distance;
+  viewMotion.textContent = '距焦点 ' + distance + ' m';
+}
 function updateFpToggle() {
+  const fp = viewMode === 'fp';
+  document.getElementById('viewport').dataset.viewMode = viewMode;
+  document.getElementById('viewCurrent').textContent = fp ? '第一人称' : '观察视角';
+  const action = fp ? '返回观察视角' : '切至第一人称';
+  document.getElementById('viewAction').textContent = action;
   const el = document.getElementById('fpToggle');
-  el.textContent = viewMode === 'fp' ? (fpNoclip ? '第一人称 · 穿透' : '第一人称') : '观察视角';
-  el.classList.toggle('on', viewMode === 'fp');
-  el.title = viewMode === 'fp'
-    ? 'WASD 移动 · 空格上升 · Shift 下降 · N 穿透地面 · F 返回观察'
-    : 'F 进入第一人称';
-  const fpPanel = document.getElementById('fpPanel');
-  if (fpPanel) fpPanel.classList.toggle('on', viewMode === 'fp');
-  const noclipPanel = document.getElementById('noclipPanel');
-  if (noclipPanel) noclipPanel.classList.toggle('on', fpNoclip);
+  el.title = fp ? '原地转头 · F 返回观察视角' : '围绕焦点旋转 · F 从焦点进入第一人称';
+  el.setAttribute('aria-label', (fp ? '当前第一人称，' : '当前观察视角，') + action);
+  document.getElementById('observePanel').setAttribute('aria-pressed', String(!fp));
+  document.getElementById('fpPanel').setAttribute('aria-pressed', String(fp));
+  document.getElementById('firstPersonHelp').hidden = !fp;
+  document.getElementById('observeHelp').hidden = fp;
+  shownDistance = -1;
+  if (fp) viewMotion.textContent = '原地转头';
+  else updateOrbitDistance();
+  liftUp.textContent = fp ? '↑' : '＋';
+  liftDown.textContent = fp ? '↓' : '−';
+  liftUp.setAttribute('aria-label', fp ? '上升' : '放大');
+  liftDown.setAttribute('aria-label', fp ? '下降' : '缩小');
 }
 
+// 保留当前画面，消耗掉 OrbitControls 内部尚未施加的拖拽惯性。
+function clearOrbitInertia() {
+  const position = camera.position.clone(), target = controls.target.clone();
+  const damping = controls.enableDamping, auto = controls.autoRotate;
+  controls.enableDamping = controls.autoRotate = false;
+  controls.update();
+  camera.position.copy(position);
+  controls.target.copy(target);
+  controls.update();
+  controls.enableDamping = damping;
+  controls.autoRotate = auto;
+}
+const observeOffset = new THREE.Vector3();
 function toggleViewMode() {
+  resetCameraInput();
   if (viewMode === 'observe') {
     predMarkMode = false;
     document.getElementById('predPlace')?.classList.remove('on');
+    clearOrbitInertia();
+    observeOffset.subVectors(camera.position, controls.target);
     camera.position.copy(controls.target);
-    clampFpHeight();
     camera.rotation.order = 'YXZ';
     const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
     fpYaw = e.y; fpPitch = e.x;
     if (Math.abs(fpPitch) > Math.PI / 3) fpPitch = 0;
     viewMode = 'fp';
   } else {
-    const p = camera.position.clone();
-    controls.target.copy(p);
-    const back = new THREE.Vector3();
-    camera.getWorldDirection(back);
-    back.negate().multiplyScalar(30);
-    camera.position.add(back);
+    // 以第一人称的当前位置为焦点，恢复上次的观察角度和距离。
+    controls.target.copy(camera.position);
+    camera.position.add(observeOffset);
     viewMode = 'observe';
     controls.update();
   }
@@ -13650,64 +14317,118 @@ function toggleViewMode() {
   updateFpToggle();
 }
 
-function updateFp(dt) {
-  camera.rotation.set(fpPitch, fpYaw, 0, 'YXZ');
-  const sec = dt / 1000;
-  const forward = new THREE.Vector3();
-  camera.getWorldDirection(forward);
-  forward.y = 0; forward.normalize();
-  const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-  const mv = new THREE.Vector3();
-  if (keys['KeyW']) mv.add(forward);
-  if (keys['KeyS']) mv.sub(forward);
-  if (keys['KeyD']) mv.add(right);
-  if (keys['KeyA']) mv.sub(right);
-  if (keys['Space']) mv.y += 1;
-  if (keys['ShiftLeft'] || keys['ShiftRight']) mv.y -= 1;
-  if (mv.lengthSq() > 0) {
-    mv.normalize().multiplyScalar(fpSpeed * sec);
-    camera.position.add(mv);
+const cameraDelta = new THREE.Vector3();
+const orbitAngles = new THREE.Spherical();
+const keyAxis = (positive, negative) => Number(!!keys[positive]) - Number(!!keys[negative]);
+function liftAxis() {
+  const direction = padPointers.has(liftUp) || padPointers.has(liftDown)
+    ? Number(padPointers.has(liftUp)) - Number(padPointers.has(liftDown)) : liftTap;
+  liftTap = 0;
+  return direction;
+}
+
+function updateObserve(seconds) {
+  if (mmFullOpen || rosterDragging) return;
+  const x = moveStick.x + keyAxis('KeyD', 'KeyA');
+  const forward = -moveStick.y + keyAxis('KeyW', 'KeyS');
+  const turn = keyAxis('KeyE', 'KeyQ');
+  const tilt = keyAxis('ArrowUp', 'ArrowDown');
+  const zoom = liftAxis();
+  if (x || forward) {
+    // 从屏幕右向量取水平朝向，即使垂直俯视或地图有滚转，W 仍向屏幕上方移动。
+    cameraDelta.set(1, 0, 0).applyQuaternion(camera.quaternion).setY(0).normalize();
+    const { x: rx, z: rz } = cameraDelta;
+    const speed = Math.max(10, camera.position.distanceTo(controls.target) * 0.55)
+      * (fpSpeed / 75) * (keys.ShiftLeft || keys.ShiftRight ? 2 : 1);
+    cameraDelta.set(rx * x + rz * forward, 0, rz * x - rx * forward)
+      .clampLength(0, 1).multiplyScalar(speed * seconds);
+    controls.target.add(cameraDelta);
+    camera.position.add(cameraDelta);
   }
-  clampFpHeight();
+  if (turn || tilt || zoom) {
+    orbitAngles.setFromVector3(cameraDelta.subVectors(camera.position, controls.target));
+    orbitAngles.theta -= turn * 1.65 * seconds;
+    orbitAngles.phi = THREE.MathUtils.clamp(orbitAngles.phi + tilt * 1.15 * seconds, 0, controls.maxPolarAngle);
+    orbitAngles.radius = THREE.MathUtils.clamp(orbitAngles.radius * Math.exp(-zoom * 1.65 * seconds),
+      controls.minDistance, controls.maxDistance);
+    camera.position.copy(controls.target).add(cameraDelta.setFromSpherical(orbitAngles.makeSafe()));
+  }
+}
+
+function updateFp(seconds) {
+  camera.rotation.set(fpPitch, fpYaw, 0, 'YXZ');
+  const x = moveStick.x + keyAxis('KeyD', 'KeyA');
+  const z = moveStick.y + keyAxis('KeyS', 'KeyW');
+  const y = liftAxis() + Number(!!keys.Space) - Number(!!(keys.ShiftLeft || keys.ShiftRight));
+  const c = Math.cos(fpYaw), s = Math.sin(fpYaw);
+  cameraDelta.set(c * x + s * z, y, c * z - s * x).clampLength(0, 1);
+  camera.position.addScaledVector(cameraDelta, fpSpeed * seconds);
   controls.target.copy(camera.position);
 }
 
+function editingField(el) {
+  return el?.isContentEditable || el?.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]), textarea, select');
+}
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && mmFullOpen) { e.preventDefault(); closeMinimapFull(); return; }
+  if (e.code === 'Escape' && beacons.active) { e.preventDefault(); setMarking(false); return; }
   if (e.code === 'Escape' && textLabelPlaceMode) { e.preventDefault(); stopTextLabelPlacement(); return; }
-  if (e.code === 'KeyM' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) {
-    e.preventDefault(); toggleMinimapFull(); return;
-  }
-  if (e.code === 'KeyF') { e.preventDefault(); toggleViewMode(); return; }
-  if (e.code === 'KeyN') { e.preventDefault(); fpNoclip = !fpNoclip; updateFpToggle(); return; }
-  if (e.code === 'Space') e.preventDefault();
+  if (e.code === 'Space' && document.activeElement === showAim) return;
+  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || editingField(document.activeElement)) return;
+  if (e.code === 'KeyM') { e.preventDefault(); if (!e.repeat) toggleMinimapFull(); return; }
+  if (mmFullOpen || !MAP || document.getElementById('loading')) return;
+  if (e.code === 'KeyF') { e.preventDefault(); if (!e.repeat) toggleViewMode(); return; }
+  if (e.code.startsWith('Arrow') && document.activeElement?.matches('input, [role=slider]')) return;
+  if (viewMode === 'observe' && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) e.preventDefault();
+  if (e.code === 'Space' && viewMode === 'fp') e.preventDefault();
+  if (!/^(Key[WASDQE]|ShiftLeft|ShiftRight|Space|ArrowUp|ArrowDown)$/.test(e.code)) return;
   keys[e.code] = true;
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (viewMode !== 'fp' || e.button !== 0) return;
-  fpDragging = true; fpLastX = e.clientX; fpLastY = e.clientY;
+window.addEventListener('blur', resetCameraInput);
+window.addEventListener('resize', resetCameraInput);
+for (const button of [sidePanelToggle, railToggle, navToggle]) {
+  button.addEventListener('click', resetCameraInput);
+}
+window.addEventListener('pagehide', resetCameraInput);
+document.addEventListener('visibilitychange', resetCameraInput);
+document.addEventListener('focusin', e => { if (editingField(e.target)) resetCameraInput(); });
+canvas.addEventListener('pointerdown', (e) => {
+  if (viewMode !== 'fp' || e.button !== 0 || fpPointer !== null) return;
+  fpPointer = e.pointerId; fpLastX = e.clientX; fpLastY = e.clientY;
+  canvas.setPointerCapture(fpPointer);
 });
 window.addEventListener('pointermove', (e) => {
-  if (!fpDragging || viewMode !== 'fp') return;
-  const dx = e.clientX - fpLastX, dy = e.clientY - fpLastY;
-  fpYaw -= dx * 0.003;
-  fpPitch -= dy * 0.003;
-  fpPitch = Math.max(-Math.PI / 2 + 0.02, Math.min(Math.PI / 2 - 0.02, fpPitch));
+  if (fpPointer !== e.pointerId || viewMode !== 'fp') return;
+  fpYaw -= (e.clientX - fpLastX) * 0.003;
+  fpPitch -= (e.clientY - fpLastY) * 0.003;
+  fpPitch = THREE.MathUtils.clamp(fpPitch, -Math.PI / 2 + 0.02, Math.PI / 2 - 0.02);
   fpLastX = e.clientX; fpLastY = e.clientY;
 });
-window.addEventListener('pointerup', () => { fpDragging = false; });
-document.getElementById('fpToggle').addEventListener('click', toggleViewMode);
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  canvas.addEventListener(name, e => { if (fpPointer === e.pointerId) fpPointer = null; });
+}
+
+const fpToggle = document.getElementById('fpToggle');
+fpToggle.addEventListener('click', toggleViewMode);
+// 快速拖动后浏览器可能跳过下一次模拟点击。松手仍在原按钮上时只触发一次。
+for (const button of [fpToggle, sidePanelToggle, navToggle, railToggle]) {
+  button.addEventListener('touchend', (event) => {
+    if (!event.cancelable) return;
+    event.preventDefault();
+    const touch = event.changedTouches[0];
+    if (touch && button.contains(document.elementFromPoint(touch.clientX, touch.clientY))) button.click();
+  }, { passive: false });
+}
 updateFpToggle();
 
 // DF_RUNTIME_OPT_V1
-// 载具标记图标保持接近文字标签的屏幕尺寸，不随镜头远近忽大忽小
-function updateVehicleMarkIconScale() {
-  if (!vehicleMarkGroup || !vehicleMarkGroup.children.length) return;
+// 载具和信标分别指定屏幕尺寸，不随镜头远近忽大忽小
+function updateTeamIconScale(group, sizePx) {
+  if (!group?.children.length) return;
   const h = renderer.domElement.clientHeight || window.innerHeight || 900;
-  const k = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 40 / h;
-  for (const child of vehicleMarkGroup.children) {
+  const k = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * sizePx / h;
+  for (const child of group.children) {
     if (!child.isSprite) continue;
     const d = camera.position.distanceTo(child.position);
     child.scale.set(d * k, d * k, 1);
@@ -13720,20 +14441,25 @@ function tick(now) {
   const dt = now - last;
   if (fpsCap && dt < 1000 / fpsCap - 1) return;
   last = now;
+  // 限制切回后台标签、载入大资源后首帧的位移。
+  const seconds = Math.min(dt, 100) / 1000;
   if (viewMode === 'fp') {
-    updateFp(dt);
+    updateFp(seconds);
   } else {
+    updateObserve(seconds);
     controls.update();
+    updateOrbitDistance();
     if (viewRoll) {
       const phi = controls.getPolarAngle();
       const f = Math.max(0, 1 - phi / 0.18);
       if (f > 0) camera.rotateZ(viewRoll * f);
     }
   }
-  if (MAP === 'Skyline' && skyPending.size && window.__mapReady) return;
+  if (IS_SKYLINE && skyPending.size && window.__mapReady) return;
   if (sky) sky.position.copy(camera.position);
   fieldSupport?.syncScene();
-  updateVehicleMarkIconScale();
+  updateTeamIconScale(vehicleMarkGroup, 40);
+  updateTeamIconScale(beacons.group, BEACON_SIZE.scene);
   renderScene();
   updateMinimap();
   updateLabels();
@@ -13833,8 +14559,8 @@ function cutBuildingRoots() {
 function cutOverlayRoots() {
   // 「切除几何」切的是叠加几何：阶段边界、据点体积、部署/预测/标点、文字标签等。
   const roots = [
-    ...Object.values(areaGroups), volumes3dGroup, blackZoneGroup, spawnGroup, predGroup,
-    vehicleMarkGroup, vehicleOverlayGroup, textLabelGroup, markGroup, rosterGroup,
+    ...Object.values(areaGroups), volumes3dGroup, blackZoneGroup, openingLayer?.layer, spawnGroup, predGroup,
+    vehicleMarkGroup, beacons.group, vehicleOverlayGroup, textLabelGroup, markGroup, rosterGroup,
     flightGroup, deviceGroup, ballisticMarkerGroup, fixedWeaponMarkerGroup, escortGroup,
     oilBlastGroup,
   ];
@@ -13856,7 +14582,17 @@ function cutObjectClipped(object) {
 function cutCloneMaterial(material) {
   let clone = cutMatClones.get(material);
   if (!clone) {
-    clone = material.clone();
+    // Three clones userData via JSON. Keep the live texture references on
+    // clipped materials so switching textures after clipping remains reversible.
+    const data=material.userData;
+    const hasMaps=data.map?.isTexture || data.dfMap?.isTexture;
+    if(hasMaps)material.userData={...data,map:null,dfMap:null};
+    try { clone = material.clone(); }
+    finally { material.userData=data; }
+    if(hasMaps) {
+      if('map' in data)clone.userData.map=data.map;
+      if('dfMap' in data)clone.userData.dfMap=data.dfMap;
+    }
     if (material._native && material.customProgramCacheKey() === "native-wait") clone.onBeforeRender = material.onBeforeRender;
     clone.clippingPlanes = null;
     clone.clipShadows = true;
@@ -13924,6 +14660,7 @@ function updateTerrainCutCap() {
 }
 
 function applySceneCut() {
+  drawRevision++;
   // 场景切面本身始终裁地形/建筑；「切除几何」额外裁边界/体积/标签等叠加几何。
   const active = Boolean(cutState.on);
   // 地形是自定义 shader 材质且只此一份：直接挂裁剪面，避免 clone 丢失 onBeforeCompile 导致纯色。
@@ -14312,6 +15049,7 @@ if (earlyParams.get('probe') === '1') {
       vehicleMarks: vehicleMarkPoints.map((m) => ({ x: m.p.x, y: m.p.y, z: m.p.z, id: m.id, team: m.team })),
       vehicleMode: { type: vehicleMarkType, team: vehicleMarkTeam },
       marking,
+      squadMarks: beacons.serialize(),
       rosterSelected,
       bal: {
         buildOrigin: bal.build.origin ? bal.build.origin.toArray() : null,

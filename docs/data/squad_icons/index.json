@@ -1,0 +1,20 @@
+{
+  "groups": {
+    "重生信标": [
+      "Beacon"
+    ]
+  },
+  "items": {
+    "Beacon": {
+      "label": "重生信标",
+      "sprite": "CommonHud_MapMarker_Icon_0805",
+      "source": "AbilityActorIconDataConfig.重生信标",
+      "rect": [
+        830,
+        2970,
+        883,
+        3022
+      ]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 // One map per page. Only published roles can issue network requests.
 // The build records the original archive offsets, lengths and digests.
-const version = '202612263';
+const version = '202612281';
 const downloads = new Map();
 let catalog, layout, localHigh, directory;
 async function download(path) {
@@ -28,6 +28,7 @@ async function member(name) {
     file=directory.get(name);
   }else if(role==='low' && layout.reuse) {
     file=await download(layout.root+name);
+    if(stored!==length)file=new Response(file.stream().pipeThrough(new DecompressionStream('deflate')));
   }else{
     let pack=localHigh;
     if(role!=='high'){

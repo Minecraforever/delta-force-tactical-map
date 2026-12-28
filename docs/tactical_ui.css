@@ -1,0 +1,307 @@
+/* 全板控件沿用地图标记页的间距、边框与选中指示。分队色、阵营和地图图例各自保留。 */
+:root {
+  --ui-gap: 5px;
+  --ui-edge: #293e56;
+  --ui-tile: #111d2c;
+  --ui-muted: #9cb0c8;
+  --ui-title: #c9dbef;
+  --ui-active: #183653;
+  --ui-ring: #68baff;
+  --ui-float: rgba(13, 23, 36, .95);
+}
+
+/* 页签、分组与标题旁的状态 */
+#panelCrumb, #navDrawer .navItem.on {
+  background: var(--ui-active);
+  color: #d9eeff;
+  border: 1px solid #345878;
+  border-left: 3px solid var(--accent);
+  border-radius: 5px;
+}
+#panelCrumb { margin: 12px 0 0; padding: 8px 10px; font-size: 14px; letter-spacing: .05em; }
+#panel .sub { color: #8b9fb7; }
+#navDrawer .navItem {
+  margin-top: 8px;
+  padding: 11px 12px;
+  border-radius: 5px;
+  font-size: 13px;
+  letter-spacing: .04em;
+}
+#navDrawer .navItem:not(.on) { background: var(--ui-tile); border-color: var(--ui-edge); }
+#navDrawer .navItem span { color: var(--ui-muted); font-size: 12px; }
+#navDrawer .navItem.on span { color: #88ceff; }
+#navDrawer .navItem:hover { background: #20334b; border-color: #7294b9; }
+#rightRail .railTitle, #navDrawer .navTitle { font-size: 14px; letter-spacing: .05em; }
+:is(#panel, #rightRail) h2 {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ui-title);
+  letter-spacing: .04em;
+}
+:is(#panel, #rightRail) h2.splitTitle { display: flex; align-items: center; justify-content: space-between; }
+.splitTitle > span { color: var(--ui-muted); font-size: 11px; letter-spacing: 0; font-weight: 500; }
+:is(#panel, #rightRail) :is(h2:not(:first-child), #predHeading, #bigEventSection > h2:first-child) {
+  position: relative;
+  margin-top: 28px;
+}
+:is(#panel, #rightRail) :is(h2:not(:first-child), #predHeading, #bigEventSection > h2:first-child)::before {
+  content: "";
+  position: absolute;
+  inset: -14px 0 auto -12px;
+  border-top: 1px solid var(--line);
+}
+#rightRail .railBody h2:not(:first-child) { margin-top: 24px; }
+#rightRail .railBody h2::before { top: -12px; }
+#panel #openingPanel[hidden] + #deployHeading { margin-top: 16px; }
+#panel #openingPanel[hidden] + #deployHeading::before { content: none; }
+
+/* 不改变各模式的显隐、滑杆增强按钮和标记网格的尺寸逻辑。 */
+:is(#panel, #rightRail) :is(.buttons, #scalePresets) { gap: var(--ui-gap); }
+:is(#panel, #rightRail) .buttons > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 31px;
+  padding: 5px 2px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+#panel #infantryParts button { flex: 1 1 auto; padding-inline: 4px; }
+#panel #fsSkills { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+:is(#panel,#rightRail) .row { gap: 6px; font-size: 12px; }
+:is(#panel,#rightRail) .row label { color: #a9bdd5; }
+:is(#panel,#rightRail) :is(select, input[type=text], .numInput) {
+  background: var(--ui-tile);
+  border: 1px solid var(--ui-edge);
+  border-radius: 5px;
+  color: #deecfc;
+  font-size: 12px;
+  min-width: 0;
+}
+:is(#panel,#rightRail) :is(select, input[type=text]) { min-height: 31px; padding: 5px 7px; }
+:is(#panel,#rightRail) .row :is(select, input[type=text]) { flex: 1; }
+:is(#panel,#rightRail) input:is([type=checkbox], [type=range]) { accent-color: var(--accent); cursor: pointer; }
+:is(#panel,#rightRail) input[type=range] { min-width: 0; }
+:is(#panel,#rightRail) input[type=checkbox] { margin: 0; vertical-align: middle; }
+:is(#panel,#rightRail) :is(.numInput, .stepBtn) { height: 25px; }
+:is(#panel,#rightRail) :is(.buttons, .row, .splitTitle, #scalePresets, #bigEventSection) button,
+#railClose, #stageFloat :is(#stageButtons, #stageButtonsUnreleased) button,
+#stageCollapse, #markFloat button, .labelMiniBtn, #mmFullTools button, #mmInkBar button, #mmLayerBar button {
+  background: var(--ui-tile);
+  border-color: var(--ui-edge);
+  border-radius: 5px;
+}
+#panel .splitTitle button { padding: 3px 10px; font-size: 11.5px; }
+:is(#panel,#rightRail) :is(.buttons, .row, .splitTitle, #scalePresets, #bigEventSection) button:is(.on,[aria-pressed=true]),
+#stageFloat :is(#stageButtons, #stageButtonsUnreleased) button.on, #markFloat button.primary,
+#mmFullTools button.on, #mmLayerBar button.on, #mmInkBar button.on:not(.inkColor) {
+  background: var(--ui-active);
+  color: #d9efff;
+  border-color: var(--ui-ring);
+  box-shadow: inset 0 -2px var(--ui-ring);
+}
+:is(#panel, #rightRail, #stageFloat, #markFloat, #mmFull) button:enabled:hover:not(.on,.inkColor,[aria-pressed=true],.markSection button,.unreleased) {
+  border-color: #7294b9;
+  background: #20334b;
+}
+:is(#panel, #rightRail, #mmFull) button:disabled { opacity: .55; cursor: default; }
+:is(#panel,#mmFull) :is(#labelClear,#planDelete,#fsClear,#mmInkClear,#cutClose):enabled:hover {
+  color: #ffd2c9; background: #392426; border-color: #a7615d;
+}
+:is(button,select,input,summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* 辅助说明不占用卡片，数据与结果保留衬底。 */
+#panel .note { border-radius: 5px; font-size: 12px; line-height: 1.6; padding: 7px 9px; overflow-wrap: anywhere; }
+#panel :is(.note:not([id]), #labelKeepNote, #vehList, #vehSectorInfo) {
+  border: 0;
+  padding: 0;
+  color: var(--ui-muted);
+  background: transparent;
+}
+#panel .note:empty { display: none; }
+#panel .result { border-color: #34506e; background: #122338; color: #afdafa; }
+#panel :is(#openingSummary, #infantrySummary) { line-height: 1.6; color: #a7bfd9; }
+#panel .labelEmpty {
+  padding: 16px 0;
+  text-align: center;
+  color: var(--ui-muted);
+  border: 1px dashed var(--ui-edge);
+  border-radius: 5px;
+}
+.planHelp { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.planHelp summary { font-size: 12px; color: #acd6fb; cursor: pointer; }
+#panel :is(#paneSystem table, .fsTable, #capList) { font-size: 12px; line-height: 1.55; }
+#panel :is(#paneSystem table, .fsTable) td { padding-block: 4px; border-color: var(--line-soft); }
+#panel :is(#paneSystem table, .fsTable) td:first-child { width: 104px; color: var(--ui-muted); }
+#panel :is(#paneSystem table, .fsTable) td:last-child { text-align: left; overflow-wrap: anywhere; }
+#panel .fsTable tr.fsGroup td:first-child, #panel .beSectionTitle {
+  color: #bfdfff;
+  font-size: 12px;
+  font-weight: 600;
+  padding-top: 10px;
+}
+
+/* 地图悬浮工具沿用主面板的轮廓与蓝色选中态。 */
+#stageFloat, #markFloat, #minimap, #mmInkBar, #mmLayerBar, #fpToggle, #hud {
+  background: var(--ui-float);
+  border: 1px solid var(--ui-edge);
+  border-radius: 7px;
+}
+#edgeDock, #railToggle { border-color: var(--ui-edge); }
+#edgeDock button, #railToggle { background: var(--ui-float); color: var(--ui-title); }
+#edgeDock button.on, #railToggle.on { background: var(--ui-active); color: #a3dbff; }
+#mmFullBar, #minimap .cap { background: #131f30; border-bottom: 1px solid var(--ui-edge); }
+#mmLayerBar .mmLayerTitle {
+  border-left: 3px solid var(--accent);
+  color: var(--ui-title);
+  padding: 0 0 0 8px;
+  font-size: 12px;
+  line-height: 17px;
+  letter-spacing: .04em;
+  margin-bottom: 3px;
+}
+#mmLayerBar, #mmFullTools, #mmInkBar, #stageFloat #stageButtons .stageRowBtns { gap: var(--ui-gap); }
+#mmLayerBar > button { min-height: 29px; font-size: 12px; }
+#mapEmptyState button { background: var(--ui-active); border-color: var(--ui-ring); border-radius: 5px; }
+
+#panel #gpu td:first-child { white-space: nowrap; }
+#panel #gpu { font-family: inherit; }
+#navDrawer { overflow-y: auto; scrollbar-width: thin; }
+#navDrawer .navHint { color: var(--ui-muted); }
+#mmFullHint { right: auto; left: 14px; bottom: 12px; border-radius: 5px; padding: 6px 10px; background: var(--ui-float); }
+#mmFullBar { min-height: 50px; }
+body.mm-full-open #stageFloat { top: 6px; max-width: min(720px, 100vw - 600px); }
+#mapImportGate > div {
+  width: min(560px,92vw);
+  background: #101b29;
+  border: 1px solid var(--ui-edge);
+  border-radius: 8px;
+  padding: 22px 24px;
+  box-shadow: 0 18px 60px rgba(0,0,0,.5);
+}
+#mapImportGate h2 { color: var(--ui-title); font-size: 15px; margin: 0 0 10px; border-left: 3px solid var(--accent); padding-left: 9px; }
+#mapImportGate button, #mapImportGate ::file-selector-button {
+  padding: 6px 10px; background: var(--ui-tile); border: 1px solid var(--ui-edge);
+  font-size: 12px; color: #deecfc; border-radius: 5px; cursor: pointer;
+}
+#mapImportGate button { background: var(--ui-active); border-color: var(--ui-ring); }
+#mapImportGate button:hover, #mapImportGate ::file-selector-button:hover { background: #20334b; }
+
+/* 三维视口的工具栏只占用两侧面板和小地图之间的空间。全屏地图仍以窗口居中。 */
+#viewport { --tool-reserve: calc(var(--mm-size) + 130px); }
+body.rail-open #viewport { --tool-reserve: calc(var(--mm-size) + 42px); }
+#viewport:has(#minimap[hidden]) { --tool-reserve: 126px; }
+#viewport:has(#minimap[hidden]) #fpToggle { top: 12px; right: 12px; }
+body:not(.mm-full-open) :is(#stageFloat, #markFloat) {
+  position: absolute;
+  left: calc((100% - var(--tool-reserve)) / 2);
+  max-width: min(720px, 100% - var(--tool-reserve) - 24px);
+}
+body:not(.mm-full-open) #stageFloat { width: max-content; }
+#markFloat button { flex-shrink: 0; }
+@media (max-width: 1080px) {
+  body.mm-full-open #stageFloat { top: 56px; max-width: 66vw; }
+}
+
+/* 手动显示时，鼠标和触屏都能操作摇杆。 */
+#touchMode { flex: 1; margin: 0; }
+#touchModeLabel { flex-basis: 62px; color: var(--ui-title); }
+#aimSetting { width: fit-content; min-height: 30px; cursor: pointer; }
+#showAim { width: 16px; height: 16px; margin: 0 4px 0 0; }
+#cameraPad, #paneMap .touchHelp, body:not(.show-camera-pad) .padHelp { display: none; }
+@media (any-pointer: coarse) {
+  #paneMap .mouseHelp { display: none; }
+  #paneMap .touchHelp { display: inline; }
+}
+body:not(.mm-full-open) #cameraPad:not([hidden]) {
+  --pad: clamp(92px, 26vmin, 128px);
+  --inset: clamp(18px, 5vw, 60px);
+  display: block; position: absolute; inset: 0; z-index: 28; pointer-events: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.cameraStick, #cameraLift {
+  position: absolute; bottom: max(18px, env(safe-area-inset-bottom));
+  height: var(--pad); display: flex; justify-content: center; align-items: center;
+}
+.cameraStick, #cameraLift button {
+  pointer-events: auto; touch-action: none; border-radius: 50%;
+  background: rgba(12,26,43,.62); border: 1px solid #adceec99;
+  box-shadow: 0 2px 10px #050b1638, inset 0 0 0 3px #09203944;
+  color: #edf6ff; text-shadow: 0 1px 3px #061a2e;
+}
+.cameraStick { width: var(--pad); }
+#moveStick { left: max(var(--inset), env(safe-area-inset-left)); }
+.cameraStick::before {
+  content: ""; position: absolute; inset: 7%; border-radius: 50%;
+  background: linear-gradient(#cae3ff99 0 0) center / 2px 100% no-repeat,
+              linear-gradient(#cae3ff99 0 0) center / 100% 2px no-repeat;
+  mask-image: radial-gradient(transparent 59%, #000 60%);
+}
+.cameraStick span {
+  display: grid; place-items: center; width: 45%; aspect-ratio: 1;
+  border-radius: 50%; background: #23415be6; border: 1px solid #b1d4ee;
+  font: 600 12px system-ui; box-shadow: 0 2px 6px #0005; pointer-events: none;
+}
+#cameraLift { right: max(var(--inset), env(safe-area-inset-right)); flex-direction: column; gap: 6px; }
+#cameraLift button { width: 44px; height: 44px; padding: 0; font: 22px system-ui; }
+.cameraStick.held span, #cameraLift button.held { background: #17659d; border-color: #bceaff; }
+#hud { pointer-events: none; }
+:where(.show-camera-pad) #hud { bottom: calc(clamp(92px, 26vmin, 128px) + 34px); }
+@media (any-pointer: coarse) and (max-width: 1100px) {
+  :root { --panel-w: min(390px, 100vw - 36px); --rail-w: min(320px, 100vw - 36px); }
+  body { height: 100dvh; }
+  #panel, #rightRail { position: fixed; inset-block: 0; z-index: 86; }
+  #panel { left: 0; }
+  #rightRail { right: 0; }
+  #edgeDock { z-index: 87; }
+  #navDrawer { z-index: 88; }
+  #railToggle { top: 50%; }
+  body.rail-open #edgeDock, body:has(#panel:not(.collapsed)) #railToggle,
+  body.rail-open #viewport #cameraPad:not([hidden]), body:has(#panel:not(.collapsed)) #viewport #cameraPad:not([hidden]) { display: none; }
+  #viewport { overflow: clip; --mm-size: clamp(82px, 23vmin, 150px); --tool-reserve: calc(var(--mm-size) + 24px); }
+  #minimap { top: 8px; right: 8px; }
+  #minimap .cap { display: none; }
+  #viewport #fpToggle { right: 8px; top: calc(var(--mm-size) + 16px); width: max(84px, var(--mm-size)); padding: 5px 3px; }
+  #viewAction { margin-top: 2px; padding-top: 2px; }
+  #mmFullBar { padding: 6px 8px; }
+  #mmFullTools { margin-left: auto; }
+  #mmInkBar { max-height: calc(100% - 80px); overflow-y: auto; }
+  #mmInkBar button { flex-shrink: 0; }
+  #viewport:has(#minimap[hidden]) #fpToggle { top: 8px; }
+  body:not(.mm-full-open) #stageFloat { top: 8px; max-height: 30dvh; overflow-y: auto; }
+  #hud { left: 36px; font-size: 10px; padding: 3px 6px; max-width: calc(100% - 72px); }
+}
+@media (any-pointer: coarse) and (max-width: 540px) {
+  #mmFullTitle { display: none; }
+  #mmFullTools button { padding-inline: 6px; }
+}
+@media (any-pointer: coarse) and (max-height: 480px) {
+  #railToggle { height: 88px; top: 54%; }
+  #viewport #fpToggle { right: calc(var(--mm-size) + 16px); top: 8px; }
+  #viewport { --tool-reserve: calc(var(--mm-size) + 112px); }
+  #hud { left: 50%; transform: translateX(-50%); bottom: 8px; max-width: calc(100% - 420px); max-height: 50px; overflow: auto; }
+}
+
+/* 中心标记只用于三维操作，不进入地图、标注或方案导出。 */
+#viewport { min-width: 0; }
+#labels { overflow: hidden; }
+#cameraAim {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  pointer-events: none; z-index: 5; width: 18px; height: 18px;
+  background: linear-gradient(white 0 0) center / 100% 2px no-repeat,
+              linear-gradient(white 0 0) center / 2px 100% no-repeat;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+}
+#fpToggle {
+  color: #83d8ff; padding: 6px 8px; width: 96px; line-height: 1.5; white-space: nowrap;
+  font-size: 12px; border-color: #4388b3; font-variant-numeric: tabular-nums;
+}
+#fpToggle strong, #fpToggle span { display: block; }
+#fpToggle strong { font-size: 13px; }
+#viewMotion { color: #c4d6e6; font-size: 11px; }
+#viewAction { margin-top: 4px; border-top: 1px solid #48657e; padding-top: 4px; }
+#fpToggle:hover { background: #192d42; }
+[data-view-mode="fp"] #fpToggle, #panel #viewRow #fpPanel[aria-pressed=true] {
+  color: #ffda86; border-color: #bd9149; background: #302819;
+}

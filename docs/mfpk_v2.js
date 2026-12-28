@@ -1,4 +1,4 @@
-import {initMap,readChunk} from './mfpk_static.js?v=202612263';
+import {initMap,readChunk} from './mfpk_static.js?v=202612281';
 const stats=window.__mfpk2={packages:{},errors:[]};
 async function readCatalog(root){
  const index=await initMap(root);
@@ -21,7 +21,7 @@ export async function openV2(root,url,native){
  const start=performance.now(),entries=new Map();
  let next=0;
  async function lane(){
-   const w=new Worker('./mfpk_worker.js?v=202612263',{type:'module'});
+   const w=new Worker('./mfpk_worker.js?v=202612281',{type:'module'});
    try{
      while(next<spec.chunks.length){
        const chunk=index.chunks[spec.chunks[next++]];

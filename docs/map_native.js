@@ -1,6 +1,7 @@
-import {readMetadata} from './mfpk_static.js?v=202612263';
+import {readMetadata} from './mfpk_static.js?v=202612281';
 // Game colour layers with optional browser mip selection. One cache per page, shared by base and event models.
-export function nativeMaps(THREE,renderer,root,anisotropy) {
+export function nativeMaps(THREE,renderer,root,anisotropy,trackRecipes=false) {
+  const recipes=new WeakMap();
   const stats=window.__nativeMaps={bound:0,ready:0,pending:0,loaded:0,blocks:0,failed:0};
   const cache=new Map(), queue=[], tags=new Set(), sources=new WeakMap();
   let manifest, coords, init, busy=0;
@@ -185,13 +186,13 @@ export function nativeMaps(THREE,renderer,root,anisotropy) {
     });
     await Promise.all(tasks);
   }
-  function apply(m,recipe,textures){
+  function apply(m,recipe,textures,overlayR){
     const [ids,factors,uv,alpha]=recipe;
     const [base,green,blue,mask]=textures;
     if('dfMap' in m.userData)m.userData.dfMap=base;
     if(m.map)m.map=base;
     const layered=!!(mask&&(green||blue));
-    m.customProgramCacheKey=()=> 'native-v1-'+Number(!!uv)+Number(layered)+Number(alpha);
+    m.customProgramCacheKey=()=> 'native-v1-'+Number(!!uv)+Number(layered)+Number(alpha)+(overlayR?'-overlayR':'');
     m.onBeforeCompile=shader=>{
       
       let body='vec4 dfC=texture2D(map,vMapUv);';
@@ -209,11 +210,20 @@ export function nativeMaps(THREE,renderer,root,anisotropy) {
         body=(uv?'vec2 dfU=dfTex.xy,dfV=dfTex.zw;':'vec2 dfU=vMapUv,dfV=vMapUv;')+
           'vec2 dfW=texture2D(dfMask,dfV).rg*dfUse;'+
           'vec4 dfC=texture2D(map,dfU*dfFactors[0].w);dfC.rgb*=dfFactors[0].rgb;'+
-          'dfC.rgb=mix(dfC.rgb,texture2D(dfG,dfU*dfFactors[1].w).rgb*dfFactors[1].rgb,dfW.x);'+
+          'vec3 dfR=texture2D(dfG,dfU*dfFactors[1].w).rgb*dfFactors[1].rgb;'+
+          // AdvancedRockPro can use R as grayscale detail over the base albedo.
+          // Approximate its Color Overlay switch in linear RGB, before mask blending.
+          (overlayR?'dfR=mix(2.0*dfC.rgb*dfR,1.0-2.0*(1.0-dfC.rgb)*(1.0-dfR),step(vec3(0.5),dfC.rgb));':'')+
+          'dfC.rgb=mix(dfC.rgb,dfR,dfW.x);'+
           'dfC.rgb=mix(dfC.rgb,texture2D(dfB,dfU*dfFactors[2].w).rgb*dfFactors[2].rgb,dfW.y);';
       }
       shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\n'+body+(alpha?'diffuseColor*=dfC;':'diffuseColor.rgb*=dfC.rgb;')+'\n#endif');
     };
+    // Program keys describe shader variants only. Sharing also needs the
+    // actual samplers and all blend factors. dfCoords lives on the geometry.
+    if(trackRecipes && !m.transparent && base && m.map===base) {
+      recipes.set(m,JSON.stringify([m.customProgramCacheKey(),textures.map(t=>t?.id),layered?factors:null]));
+    }
     m.needsUpdate=true;
     stats.ready++;
   }
@@ -222,7 +232,9 @@ export function nativeMaps(THREE,renderer,root,anisotropy) {
     if(!manifest||!m?.map)return;
     const tag=sources.get(m.map.source)??m.map.name.split('/').pop();
     const prefix=entry.file+'|'+m.name+'|';
-    const rec=manifest.materials[prefix+tag]||manifest.materials[prefix];
+    const key=manifest.materials[prefix+tag]?prefix+tag:prefix;
+    const rec=manifest.materials[key];
+    const overlayR=manifest.layerRColorOverlay?.[key]===true;
     if(!rec){
       if(sources.has(m.map.source)){stats.failed++;progress();console.warn('原图未匹配',prefix,tag)}
       return;
@@ -241,10 +253,10 @@ export function nativeMaps(THREE,renderer,root,anisotropy) {
       this._nativeStarted=true;
       stats.pending++;progress();
       pending??=Promise.all(rec[0].map((id,i)=>load(id,i===3)));
-      return pending.then(textures=>apply(this,rec,textures)).catch(error=>{
+      return pending.then(textures=>apply(this,rec,textures,overlayR)).catch(error=>{
         stats.failed++;console.error('纹理读取失败',prefix,error);
       }).finally(()=>{stats.pending--;progress()});
     };
   }
-  return {start,placeholder,bind,prefetch,prepare};
+  return {start,placeholder,bind,prefetch,prepare,recipeKey:m=>recipes.get(m)};
 }

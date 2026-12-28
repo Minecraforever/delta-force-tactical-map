@@ -52,8 +52,14 @@ export function buildDeployment(ctx) {
     }
   };
 
+  const infantry = ctx.infantry;
+  for (const {color, points, sources} of infantry?.extras || []) {
+    const flag = new THREE.Vector3(...sources[0]);
+    for (const p of points) putMarker(p, color, 2.6, 6, flag, color);
+  }
+
   // ---- 步兵部署：据点内外复活点 ----
-  for (const ob of spawnData?.objectives || []) {
+  for (const ob of infantry?.objectives || spawnData?.objectives || []) {
     // 阶段计划激活时只画该阶段的点；「全部阶段」只画常规阶段的点，
     // 避免常规 D 与事件 D2、余震 B1/B2 分支等互斥阶段的旗杆区叠在一起。
     // 优先用 capture.json 的 anchor label 作身份；spawns 的 label/icon 会被阶段计划改写（D2→D1），不能直接信。
@@ -63,7 +69,7 @@ export function buildDeployment(ctx) {
     if (activePhaseSrc && !phaseKeys.some((k) => activePhaseSrc.has(k))) continue;
     if (!activePhaseSrc && regularOnly && regularPhaseSrc && !phaseKeys.some((k) => regularPhaseSrc.has(k))) continue;
     const stage = objectiveStage(ob.label);
-    if (!spawnStageVisible(ob.label, stage)) continue;
+    if (!infantry && !spawnStageVisible(ob.label, stage)) continue;
     const flag = ob.flagPos || ob.pos;
     const flagV = new THREE.Vector3(flag[0], flag[1], flag[2]);
     const groups = [
@@ -125,7 +131,12 @@ export function buildDeployment(ctx) {
     if (!campVisible(h.camp)) continue;
     const col = h.camp === 'attack' ? ATK : DEF;
     const hubV = h.pos ? new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]) : null;
-    for (const p of h.spawnAreas || []) putMarker(p, col, 2.6, 8, hubV, col);
+    const pts = infantry ? infantry.hubPoints.get(h.name) : h.spawnAreas;
+    for (const p of pts || []) putMarker(p, col, 2.6, 8, hubV, col);
+    if (infantry && !pts?.length) {
+      if (!h.vehicleSpawners?.length && !h.disableFootSoldier) continue;
+      if (!infantry.showBases && !vehicleSpawnVisible && !vehicleIconVisible && !vehicleHighlightId) continue;
+    }
     if (hubV) {
       const spawnYs = (h.spawnAreas || [])
         .map((p) => (Array.isArray(p) ? p[1] : NaN))
@@ -211,4 +222,27 @@ export function buildDeployment(ctx) {
   }
 
   return { spawnGroup, vehicleGroup, labels };
+}
+
+// 开场单独挂到场景，切换站位不重建部署、预测或载具。
+export function buildOpening({THREE, labelsEl}, groups) {
+  const layer = new THREE.Group(), labels = [];
+  layer.name = 'openingPositions';
+  for (const {color, points, center, label} of groups) {
+    const shape = new THREE.SphereGeometry(0.83, 10, 6);
+    const mat = new THREE.MeshBasicMaterial({color, depthTest:false, transparent:true, opacity:0.95});
+    for (const p of points) {
+      const dot = new THREE.Mesh(shape, mat);
+      dot.position.fromArray(p);
+      layer.add(dot);
+    }
+    const div = document.createElement('div');
+    div.className = 'plabel';
+    div.style.display = 'none';
+    div.textContent = label;
+    div.style.color = '#' + color.toString(16).padStart(6,'0');
+    labelsEl.appendChild(div);
+    labels.push({div, offsetY:-32, pos:new THREE.Vector3(center[0],Math.max(...points.map(p=>p[1]))+12,center[2])});
+  }
+  return {layer, labels};
 }
